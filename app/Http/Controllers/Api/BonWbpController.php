@@ -17,6 +17,7 @@ use App\Services\Firebase;
 use App\Services\Kplp;
 
 use App\Models\FcmToken;
+use App\Services\HaloMinnaAccessCodeService;
 use Illuminate\Support\Facades\Auth;
 
 
@@ -456,10 +457,16 @@ class BonWbpController extends Controller
         ]);
 
         // ================= UPDATE WBP =================
-        Wbp::where('id', $bon->wbp_id)->update([
-            'status_wbp' => 'AKTIF',
-            'keperluan'  => null,
-        ]);
+        $wbp = Wbp::query()
+            ->whereKey($bon->wbp_id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $wbp->status_wbp = 'AKTIF';
+        $wbp->keperluan = null;
+        $wbp->save();
+
+        app(HaloMinnaAccessCodeService::class)->ensureForWbp($wbp);
 
         // ================= LOG =================
         BonWbpLog::create([
