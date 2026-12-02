@@ -12,287 +12,278 @@ use Illuminate\Support\Facades\Http;
 
 class AuthController extends Controller
 {
-    
-
-public function index()
-{
-    return view('x');
-}
 
 
-private function getIpLocation(string $ip): ?array
-{
-    try {
-
-        $response = Http::timeout(10)
-            ->acceptJson()
-            ->get("http://ip-api.com/json/{$ip}");
-
-        if (!$response->successful()) {
-            return null;
-        }
-
-        $data = $response->json();
-
-        if (($data['status'] ?? null) !== 'success') {
-            return null;
-        }
-
-        return [
-            'latitude' => $data['lat'],
-            'longitude' => $data['lon'],
-            'country' => $data['country'] ?? null,
-            'city' => $data['city'] ?? null,
-        ];
-
-    } catch (\Throwable $e) {
-
-        return null;
-
+    public function index()
+    {
+        return view('x');
     }
-}
 
-private function isVpnOrProxy(string $ip): bool
-{
-    try {
 
-        $response = Http::timeout(10)
-            ->acceptJson()
-            ->get(
-                "https://proxycheck.io/v2/{$ip}",
-                [
-                    'vpn' => 1,
-                    'asn' => 1,
-                    'risk' => 1,
-                ]
+    private function getIpLocation(string $ip): ?array
+    {
+        try {
+
+            $response = Http::timeout(10)
+                ->acceptJson()
+                ->get("http://ip-api.com/json/{$ip}");
+
+            if (!$response->successful()) {
+                return null;
+            }
+
+            $data = $response->json();
+
+            if (($data['status'] ?? null) !== 'success') {
+                return null;
+            }
+
+            return [
+                'latitude' => $data['lat'],
+                'longitude' => $data['lon'],
+                'country' => $data['country'] ?? null,
+                'city' => $data['city'] ?? null,
+            ];
+        } catch (\Throwable $e) {
+
+            return null;
+        }
+    }
+
+    private function isVpnOrProxy(string $ip): bool
+    {
+        try {
+
+            $response = Http::timeout(10)
+                ->acceptJson()
+                ->get(
+                    "https://proxycheck.io/v2/{$ip}",
+                    [
+                        'vpn' => 1,
+                        'asn' => 1,
+                        'risk' => 1,
+                    ]
+                );
+
+            if (!$response->successful()) {
+                return false;
+            }
+
+            $data = $response->json();
+
+            return (
+                isset($data[$ip]['proxy']) &&
+                $data[$ip]['proxy'] === 'yes'
             );
+        } catch (\Throwable $e) {
 
-        if (!$response->successful()) {
             return false;
         }
+    }
 
-        $data = $response->json();
+    private function calculateDistance(
+        float $lat1,
+        float $lon1,
+        float $lat2,
+        float $lon2
+    ): float {
 
-        return (
-            isset($data[$ip]['proxy']) &&
-            $data[$ip]['proxy'] === 'yes'
+        $earthRadius = 6371;
+
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+
+        $a =
+            sin($dLat / 2) *
+            sin($dLat / 2) +
+
+            cos(deg2rad($lat1)) *
+            cos(deg2rad($lat2)) *
+
+            sin($dLon / 2) *
+            sin($dLon / 2);
+
+        $c = 2 * atan2(
+            sqrt($a),
+            sqrt(1 - $a)
         );
 
-    } catch (\Throwable $e) {
-
-        return false;
-
+        return $earthRadius * $c;
     }
-}
 
-private function calculateDistance(
-    float $lat1,
-    float $lon1,
-    float $lat2,
-    float $lon2
-): float {
-
-    $earthRadius = 6371;
-
-    $dLat = deg2rad($lat2 - $lat1);
-    $dLon = deg2rad($lon2 - $lon1);
-
-    $a =
-        sin($dLat / 2) *
-        sin($dLat / 2) +
-
-        cos(deg2rad($lat1)) *
-        cos(deg2rad($lat2)) *
-
-        sin($dLon / 2) *
-        sin($dLon / 2);
-
-    $c = 2 * atan2(
-        sqrt($a),
-        sqrt(1 - $a)
-    );
-
-    return $earthRadius * $c;
-}
-    
     public function register(Request $request)
-{
-    $validated = $request->validate([
+    {
+        $validated = $request->validate([
 
-        'username' => [
-            'required',
-            'string',
-            'min:5',
-            'max:30',
-            'regex:/^[A-Za-z0-9_]+$/',
-            'unique:agents,username',
-        ],
+            'username' => [
+                'required',
+                'string',
+                'min:5',
+                'max:30',
+                'regex:/^[A-Za-z0-9_]+$/',
+                'unique:agents,username',
+            ],
 
-        'email' => [
-            'nullable',
-            'email',
-            'max:255',
-            'unique:agents,email',
-        ],
+            'email' => [
+                'nullable',
+                'email',
+                'max:255',
+                'unique:agents,email',
+            ],
 
-        'phone' => [
-            'nullable',
-            'regex:/^[0-9]{8,15}$/',
-        ],
+            'phone' => [
+                'nullable',
+                'regex:/^[0-9]{8,15}$/',
+            ],
 
-        'password' => [
-            'required',
-            Password::min(8)
-                ->mixedCase()
-                ->numbers(),
-        ],
+            'password' => [
+                'required',
+                Password::min(8)
+                    ->mixedCase()
+                    ->numbers(),
+            ],
 
-        'latitude' => [
-            'required',
-            'numeric',
-            'between:-90,90',
-        ],
+            'latitude' => [
+                'required',
+                'numeric',
+                'between:-90,90',
+            ],
 
-        'longitude' => [
-            'required',
-            'numeric',
-            'between:-180,180',
-        ],
+            'longitude' => [
+                'required',
+                'numeric',
+                'between:-180,180',
+            ],
 
-        'accuracy' => [
-            'required',
-            'numeric',
-            'min:0',
-        ],
+            'accuracy' => [
+                'required',
+                'numeric',
+                'min:0',
+            ],
 
-        'device_fingerprint' => [
-            'required',
-            'string',
-            'size:64',
-        ],
+            'device_fingerprint' => [
+                'required',
+                'string',
+                'size:64',
+            ],
 
-        'role' => [
-            'nullable',
-            'in:SUPERADMIN,ADMIN',
-        ],
+            'role' => [
+                'nullable',
+                'in:SUPERADMIN,ADMIN',
+            ],
 
-    ], [
+        ], [
 
-        'username.regex' =>
+            'username.regex' =>
             'Username hanya boleh huruf, angka dan underscore.',
 
-        'phone.regex' =>
+            'phone.regex' =>
             'Nomor telepon tidak valid.',
 
-        'role.in' =>
+            'role.in' =>
             'Role tidak valid.',
 
-    ]);
+        ]);
 
-    /*
+        /*
     |--------------------------------------------------------------------------
     | GPS VALIDATION
     |--------------------------------------------------------------------------
     */
 
-    if ($validated['accuracy'] > 50) {
+        if ($validated['accuracy'] > 50) {
 
-        return response()->json([
-            'success' => false,
-            'message' => 'GPS Accuracy harus maksimal 50 meter'
-        ], 422);
+            return response()->json([
+                'success' => false,
+                'message' => 'GPS Accuracy harus maksimal 50 meter'
+            ], 422);
+        }
 
-    }
-
-    /*
+        /*
     |--------------------------------------------------------------------------
     | VPN / PROXY VALIDATION
     |--------------------------------------------------------------------------
     */
 
-    if ($this->isVpnOrProxy($request->ip())) {
+        if ($this->isVpnOrProxy($request->ip())) {
 
-        return response()->json([
-            'success' => false,
-            'message' => 'VPN atau Proxy terdeteksi'
-        ], 403);
+            return response()->json([
+                'success' => false,
+                'message' => 'VPN atau Proxy terdeteksi'
+            ], 403);
+        }
 
-    }
-
-    /*
+        /*
     |--------------------------------------------------------------------------
     | IP vs GPS VALIDATION
     |--------------------------------------------------------------------------
     */
 
-    $ipLocation = $this->getIpLocation(
-        $request->ip()
-    );
-
-    if ($ipLocation) {
-
-        $distance = $this->calculateDistance(
-
-            (float) $validated['latitude'],
-            (float) $validated['longitude'],
-
-            (float) $ipLocation['latitude'],
-            (float) $ipLocation['longitude']
-
+        $ipLocation = $this->getIpLocation(
+            $request->ip()
         );
 
-        if ($distance > 100) {
+        if ($ipLocation) {
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Lokasi GPS tidak sesuai dengan lokasi jaringan'
-            ], 403);
+            $distance = $this->calculateDistance(
 
+                (float) $validated['latitude'],
+                (float) $validated['longitude'],
+
+                (float) $ipLocation['latitude'],
+                (float) $ipLocation['longitude']
+
+            );
+
+            if ($distance > 100) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Lokasi GPS tidak sesuai dengan lokasi jaringan'
+                ], 403);
+            }
         }
-    }
 
-    /*
+        /*
     |--------------------------------------------------------------------------
     | GENERATE AGENT CODE
     |--------------------------------------------------------------------------
     */
 
-    do {
+        do {
 
-        $agentCode =
-            'AG' .
-            strtoupper(
-                Str::random(8)
-            );
+            $agentCode =
+                'AG' .
+                strtoupper(
+                    Str::random(8)
+                );
+        } while (
+            Agent::where(
+                'agent_code',
+                $agentCode
+            )->exists()
+        );
 
-    } while (
-        Agent::where(
-            'agent_code',
-            $agentCode
-        )->exists()
-    );
-
-    /*
+        /*
     |--------------------------------------------------------------------------
     | GENERATE SIGNATURE CODE
     |--------------------------------------------------------------------------
     */
 
-    do {
+        do {
 
-        $signatureCode =
-            strtoupper(
-                Str::random(10)
-            );
+            $signatureCode =
+                strtoupper(
+                    Str::random(10)
+                );
+        } while (
+            Agent::where(
+                'signature_code',
+                $signatureCode
+            )->exists()
+        );
 
-    } while (
-        Agent::where(
-            'signature_code',
-            $signatureCode
-        )->exists()
-    );
-
-    /*
+        /*
     |--------------------------------------------------------------------------
     | ROLE SECURITY
     |--------------------------------------------------------------------------
@@ -301,191 +292,134 @@ private function calculateDistance(
     |
     */
 
-    $role =
-        $validated['role']
-        ?? 'ADMIN';
+        $role =
+            $validated['role']
+            ?? 'ADMIN';
 
-    if ($role === 'SUPERADMIN') {
+        if ($role === 'SUPERADMIN') {
 
-        $role = 'ADMIN';
+            $role = 'ADMIN';
+        }
 
-    }
-
-    /*
+        /*
     |--------------------------------------------------------------------------
     | CREATE AGENT
     |--------------------------------------------------------------------------
     */
 
-    $agent = Agent::create([
+        $agent = Agent::create([
 
-        'agent_code' =>
+            'agent_code' =>
             $agentCode,
 
-        'signature_code' =>
+            'signature_code' =>
             $signatureCode,
 
-        'username' =>
+            'username' =>
             trim(
                 $validated['username']
             ),
 
-        'otp' => null,
+            'otp' => null,
 
-        'email' =>
+            'email' =>
             $validated['email']
-            ?? null,
+                ?? null,
 
-        'phone' =>
+            'phone' =>
             $validated['phone']
-            ?? null,
+                ?? null,
 
-        'password' =>
+            'password' =>
             Hash::make(
                 $validated['password']
             ),
 
-        'agent_balance' => 0.00,
+            'agent_balance' => 0.00,
 
-        'role' =>
+            'role' =>
             $role,
 
-        'status' =>
-            'active',
+            'status' =>
+            'pending',
 
-        /*
+            /*
         |--------------------------------------------------------------------------
         | DEVICE DATA
         |--------------------------------------------------------------------------
         */
 
-        'ip' =>
+            'ip' =>
             $request->ip(),
 
-        'last_ip' =>
+            'last_ip' =>
             $request->ip(),
 
-        'user_agent' =>
+            'user_agent' =>
             $request->userAgent(),
 
-        'last_user_agent' =>
+            'last_user_agent' =>
             $request->userAgent(),
 
-        'device_fingerprint' =>
+            'device_fingerprint' =>
             $validated['device_fingerprint'],
 
-        'last_device_fingerprint' =>
+            'last_device_fingerprint' =>
             $validated['device_fingerprint'],
 
-        'device_verified_at' =>
+            'device_verified_at' =>
             now(),
 
-        /*
+            /*
         |--------------------------------------------------------------------------
         | GPS DATA
         |--------------------------------------------------------------------------
         */
 
-        'latitude' =>
+            'latitude' =>
             $validated['latitude'],
 
-        'longitude' =>
+            'longitude' =>
             $validated['longitude'],
 
-        'accuracy' =>
+            'accuracy' =>
             $validated['accuracy'],
 
-        /*
+            /*
         |--------------------------------------------------------------------------
         | LOGIN DATA
         |--------------------------------------------------------------------------
         */
 
-        'last_login_at' =>
+            'last_login_at' =>
             now(),
 
-    ]);
+        ]);
 
-    /*
-    |--------------------------------------------------------------------------
-    | CREATE SANCTUM TOKEN
-    |--------------------------------------------------------------------------
-    */
 
-    $token = $agent
-        ->createToken(
-            'agent-token'
-        )
-        ->plainTextToken;
+        /*
+        |--------------------------------------------------------------------------
+        | REGISTRATION RESPONSE
+        |--------------------------------------------------------------------------
+        */
 
-    /*
-    |--------------------------------------------------------------------------
-    | RESPONSE
-    |--------------------------------------------------------------------------
-    */
+        return response()->json([
 
-    return response()->json([
+            'success' => true,
 
-        'success' => true,
+            'message' => 'Registrasi berhasil. Akun menunggu persetujuan administrator.',
 
-        'message' =>
-            'Register berhasil',
+            'agent' => [
+                'id' => $agent->id,
+                'agent_code' => $agent->agent_code,
+                'username' => $agent->username,
+                'role' => $agent->role,
+                'status' => $agent->status,
+            ],
 
-        'token' =>
-            $token,
+        ], 201);
+    }
 
-        'agent' => [
-
-            'id' =>
-                $agent->id,
-
-            'agent_code' =>
-                $agent->agent_code,
-
-            'signature_code' =>
-                $agent->signature_code,
-
-            'username' =>
-                $agent->username,
-
-            'email' =>
-                $agent->email,
-
-            'phone' =>
-                $agent->phone,
-
-            'role' =>
-                $agent->role,
-
-            'status' =>
-                $agent->status,
-
-            'agent_balance' =>
-                $agent->agent_balance,
-
-            'latitude' =>
-                $agent->latitude,
-
-            'longitude' =>
-                $agent->longitude,
-
-            'accuracy' =>
-                $agent->accuracy,
-
-            'device_verified_at' =>
-                $agent->device_verified_at,
-
-            'last_login_at' =>
-                $agent->last_login_at,
-
-            'created_at' =>
-                $agent->created_at,
-
-        ],
-
-    ], 201);
-}
-    
     public function login(Request $request)
     {
         $validated = $request->validate([
@@ -522,15 +456,24 @@ private function calculateDistance(
             ], 401);
         }
 
+
         if (
             isset($agent->status) &&
             $agent->status !== 'active'
         ) {
+            $message = match ($agent->status) {
+                'pending' => 'Akun menunggu persetujuan administrator.',
+                'suspended' => 'Akun ditangguhkan.',
+                'inactive' => 'Akun dinonaktifkan.',
+                default => 'Akun tidak memiliki akses.',
+            };
+
             return response()->json([
                 'success' => false,
-                'message' => 'Akun dinonaktifkan'
+                'message' => $message,
             ], 403);
         }
+
 
         // hapus semua token lama
         $agent->tokens()->delete();
@@ -570,65 +513,63 @@ private function calculateDistance(
             'message' => 'Logout berhasil',
         ]);
     }
-    
-public function getList()
-{
-    $operatorCode = env('OPERATOR_CODE');
-    $providerCode = 'PG';
-    $apiSecretKey = env('API_SECRET_KEY');
-    $apiUrl = env('API_URL');
 
-    $signature = strtoupper(
-        md5($operatorCode . $providerCode . $apiSecretKey)
-    );
+    public function getList()
+    {
+        $operatorCode = env('OPERATOR_CODE');
+        $providerCode = 'PG';
+        $apiSecretKey = env('API_SECRET_KEY');
+        $apiUrl = env('API_URL');
 
-    $response = Http::get($apiUrl . '/getGameList.ashx', [
-        'operatorcode' => $operatorCode,
-        'providercode' => $providerCode,
-        'lang' => 'en',
-        'html' => 1,
-        'reformatJson' => 'no',
-        'signature' => $signature,
-    ]);
+        $signature = strtoupper(
+            md5($operatorCode . $providerCode . $apiSecretKey)
+        );
 
-    if (!$response->ok()) {
-        return response()->json([
-            'error' => 'Failed to connect to Game List API.'
-        ], 500);
-    }
+        $response = Http::get($apiUrl . '/getGameList.ashx', [
+            'operatorcode' => $operatorCode,
+            'providercode' => $providerCode,
+            'lang' => 'en',
+            'html' => 1,
+            'reformatJson' => 'no',
+            'signature' => $signature,
+        ]);
 
-    $decodedResponse = json_decode($response->body(), true);
-
-    if (!$decodedResponse) {
-        return response()->json([
-            'error' => 'Invalid response from API.'
-        ], 500);
-    }
-
-    if (
-        isset($decodedResponse['errCode']) &&
-        $decodedResponse['errCode'] !== '0'
-    ) {
-        return response()->json([
-            'error' => $decodedResponse['errMsg'] ?? 'Unknown error'
-        ], 500);
-    }
-
-    $gameList = [];
-
-    if (!empty($decodedResponse['gamelist'])) {
-        $gameList = json_decode($decodedResponse['gamelist'], true);
-
-        // Jika ternyata sudah array, tidak perlu decode lagi
-        if (!$gameList && is_array($decodedResponse['gamelist'])) {
-            $gameList = $decodedResponse['gamelist'];
+        if (!$response->ok()) {
+            return response()->json([
+                'error' => 'Failed to connect to Game List API.'
+            ], 500);
         }
+
+        $decodedResponse = json_decode($response->body(), true);
+
+        if (!$decodedResponse) {
+            return response()->json([
+                'error' => 'Invalid response from API.'
+            ], 500);
+        }
+
+        if (
+            isset($decodedResponse['errCode']) &&
+            $decodedResponse['errCode'] !== '0'
+        ) {
+            return response()->json([
+                'error' => $decodedResponse['errMsg'] ?? 'Unknown error'
+            ], 500);
+        }
+
+        $gameList = [];
+
+        if (!empty($decodedResponse['gamelist'])) {
+            $gameList = json_decode($decodedResponse['gamelist'], true);
+
+            // Jika ternyata sudah array, tidak perlu decode lagi
+            if (!$gameList && is_array($decodedResponse['gamelist'])) {
+                $gameList = $decodedResponse['gamelist'];
+            }
+        }
+
+        return response()->json([
+            'gamelist' => $gameList
+        ]);
     }
-
-    return response()->json([
-        'gamelist' => $gameList
-    ]);
-}
-
-    
 }

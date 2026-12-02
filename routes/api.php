@@ -112,12 +112,24 @@ Route::post('/login-kplp', [LaporanController::class, 'loginApi']);
 Route::post('/login-petugas', [LaporanController::class, 'loginPetugas']);
 
 
-Route::post('/track', [TrackingController::class, 'store']);
-Route::get('/track/devices', [TrackingController::class, 'devices']);
+// TRACKING DEVICE - KHUSUS ADMIN KPLP
+Route::middleware([
+    'web',
+    'admin',
+    'role:superadmin,admin,kplp,ka_kplp'
+])->group(function () {
 
-Route::get('/devices', function () {
-    return Device::with(['logs', 'uploads'])->get();
+    // Data lokasi dan identitas perangkat
+    Route::get('/track/devices', [TrackingController::class, 'devices']);
+    // Seluruh data perangkat dan relasinya
+    Route::get('/devices', function () {
+        return Device::with(['logs', 'uploads'])->get();
+    });
 });
+
+// Endpoint penerimaan data perangkat
+// Sementara dipertahankan agar aplikasi Android tidak terputus.
+Route::post('/track', [TrackingController::class, 'store']);
 
 Route::get('/wbp-pending', [LaporanController::class, 'pending']);
 Route::get('/get-kamar', [LaporanController::class, 'kamarGet']);

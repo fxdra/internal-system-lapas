@@ -17,12 +17,11 @@ class TrackingPhotoController extends Controller
     public function index()
 
     {
-    
+
         $tracking = TrackingPhoto::latest()->first();
-    
-    
-        return view('startup_view.trackapp',compact('tracking'));
-    
+
+
+        return view('startup_view.trackapp', compact('tracking'));
     }
 
     /**
@@ -32,8 +31,8 @@ class TrackingPhotoController extends Controller
     {
         //
     }
-    
-    
+
+
     public function latest()
     {
         return response()->json(
@@ -44,156 +43,137 @@ class TrackingPhotoController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-public function store(Request $request)
-{
 
-    Log::info('========== TRACKING UPLOAD ==========');
+    public function store(Request $request)
+    {
+        // Validasi input
+        $validator = Validator::make($request->all(), [
+            'image' => [
+                'required',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:10240',
+            ],
 
-    Log::info('Request Data', $request->except('image'));
+            'android_id' => [
+                'required',
+                'string',
+                'max:128',
+            ],
 
-    Log::info('Has Image', [
-        'has_image' => $request->hasFile('image')
-    ]);
+            'latitude' => [
+                'required',
+                'numeric',
+                'between:-90,90',
+            ],
 
-    /**
-     * Validation
-     */
-    $validator = Validator::make($request->all(), [
+            'longitude' => [
+                'required',
+                'numeric',
+                'between:-180,180',
+            ],
 
-        'image' => [
-            'required',
-            'image',
-            'max:10240'
-        ],
+            'accuracy' => [
+                'required',
+                'numeric',
+                'min:0',
+            ],
 
-        'android_id' => [
-            'required',
-            'string'
-        ],
-
-        'latitude' => [
-            'required',
-            'numeric'
-        ],
-
-        'longitude' => [
-            'required',
-            'numeric'
-        ],
-
-        'accuracy' => [
-            'required',
-            'numeric'
-        ],
-
-        'timestamp' => [
-            'required'
-        ]
-
-    ]);
-
-    if ($validator->fails()) {
-
-        Log::error('Validation Failed', [
-            'errors' => $validator->errors()->toArray()
+            'timestamp' => [
+                'required',
+            ],
         ]);
 
-        return response()->json([
-            'success' => false,
-            'message' => 'Validation error',
-            'errors' => $validator->errors()
-        ], 422);
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
 
+        // Timestamp harus berupa nilai scalar.
+        $timestamp = $request->input('timestamp');
+
+        if (!is_scalar($timestamp)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid timestamp.',
+            ], 422);
+        }
+
+        $imagePath = null;
+
+        try {
+            // Simpan gambar pada public disk.
+            $imagePath = $request->file('image')
+                ->store('tracking', 'public');
+
+            if (!$imagePath) {
+                throw new \RuntimeException('Image storage failed.');
+            }
+
+            // Simpan data tracking.
+            $tracking = TrackingPhoto::create([
+                'android_id' => trim($request->input('android_id')),
+                'image' => $imagePath,
+                'latitude' => $request->input('latitude'),
+                'longitude' => $request->input('longitude'),
+                'accuracy' => $request->input('accuracy'),
+                'timestamp' => $timestamp,
+            ]);
+
+            Log::info('Tracking photo uploaded', [
+                'tracking_id' => $tracking->id,
+            ]);
+
+            // Hanya kembalikan field yang diperlukan.
+            return response()->json([
+                'success' => true,
+                'message' => 'Tracking uploaded successfully',
+                'data' => $tracking->only([
+                    'id',
+                    'android_id',
+                    'image',
+                    'latitude',
+                    'longitude',
+                    'accuracy',
+                    'timestamp',
+                    'created_at',
+                ]),
+            ], 201);
+        } catch (\Throwable $e) {
+
+            // Hapus gambar jika penyimpanan database gagal.
+            if ($imagePath !== null) {
+                Storage::disk('public')->delete($imagePath);
+            }
+
+            Log::error('Tracking upload failed', [
+                'message' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Internal server error.',
+            ], 500);
+        }
     }
-
-    try {
-
-        /**
-         * Upload Image
-         */
-        $imagePath = $request
-            ->file('image')
-            ->store('tracking', 'public');
-
-        Log::info('Image Uploaded', [
-            'path' => $imagePath
-        ]);
-
-        /**
-         * Save Database
-         */
-        $tracking = TrackingPhoto::create([
-
-            'android_id'   => $request->android_id,
-
-            'image'     => $imagePath,
-
-            'latitude'  => $request->latitude,
-
-            'longitude' => $request->longitude,
-
-            'accuracy'  => $request->accuracy,
-
-            'timestamp' => $request->timestamp
-
-        ]);
-
-        Log::info('Database Insert Success', [
-            'id' => $tracking->id
-        ]);
-
-        return response()->json([
-
-            'success' => true,
-
-            'message' => 'Tracking uploaded successfully',
-
-            'data' => $tracking
-
-        ]);
-
-    } catch (\Throwable $e) {
-
-        Log::error('Tracking Upload Failed', [
-
-            'message' => $e->getMessage(),
-
-            'file' => $e->getFile(),
-
-            'line' => $e->getLine(),
-
-            'trace' => $e->getTraceAsString()
-
-        ]);
-
-        return response()->json([
-
-            'success' => false,
-
-            'message' => $e->getMessage()
-
-        ], 500);
-
-    }
-
-}
 
     /**
      * Display the specified resource.
      */
-     public function show(TrackingPhoto $trackingPhoto)
+    public function show(TrackingPhoto $trackingPhoto)
     {
 
 
         return response()->json([
 
-            'success'=>true,
+            'success' => true,
 
-            'data'=>$trackingPhoto
+            'data' => $trackingPhoto
 
         ]);
-
-
     }
 
     /**
@@ -217,23 +197,20 @@ public function store(Request $request)
      */
     public function destroy(
         TrackingPhoto $trackingPhoto
-    )
-    {
+    ) {
 
 
 
-        if(
+        if (
             Storage::disk('public')
             ->exists($trackingPhoto->image)
-        ){
+        ) {
 
 
             Storage::disk('public')
                 ->delete(
                     $trackingPhoto->image
                 );
-
-
         }
 
 
@@ -245,16 +222,13 @@ public function store(Request $request)
         return response()->json([
 
 
-            'success'=>true,
+            'success' => true,
 
 
-            'message'=>
-                'Deleted successfully'
+            'message' =>
+            'Deleted successfully'
 
 
         ]);
-
-
-
     }
 }

@@ -526,7 +526,7 @@
                 @unless ($isPrint)
                     <button type="button" id="btnPrintMutasi" class="btn btn-primary">
                         <i class="fas fa-print me-2"></i>
-                        Cetak Hasil Filter
+                        Cetak Mutasi Hari Ini
                     </button>
                 @endunless
 

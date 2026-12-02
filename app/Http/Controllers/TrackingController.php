@@ -17,116 +17,231 @@ class TrackingController extends Controller
         return view('admin-banceuy.tracking');
     }
 
+
     public function store(Request $r)
     {
-        Log::info("REQUEST IN", $r->all());
+        // Identitas perangkat dapat dikirim melalui body atau header.
+        $deviceId = trim((string) (
+            $r->input('device_id') ?? $r->header('device_id', '')
+        ));
 
-        // ================= DEVICE FIX (TIDAK MERUSAK FLOW LAIN) =================
-        $deviceId = $r->input('device_id') ?? $r->header('device_id');
-        $androidId = $r->input('android_id') ?? $r->header('android_id');
+        $androidId = trim((string) (
+            $r->input('android_id') ?? $r->header('android_id', '')
+        ));
 
-        if (!$deviceId || !$androidId) {
-            return response()->json(['error' => 'invalid device'], 400);
+        // Validasi seluruh input.
+        $data = array_merge($r->all(), [
+            'device_id' => $deviceId,
+            'android_id' => $androidId,
+        ]);
+
+        $validator = validator($data, [
+            'device_id' => 'required|string|max:128',
+            'android_id' => 'required|string|max:128',
+
+            'lat' => 'nullable|numeric|between:-90,90',
+            'lon' => 'nullable|numeric|between:-180,180',
+
+            'notif_title' => 'nullable|string|max:200',
+            'notif_text' => 'nullable|string|max:2000',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Invalid request data',
+                'errors' => $validator->errors(),
+            ], 422);
         }
 
-        $device = Device::firstOrCreate(
-            ['device_id' => $deviceId],
-            ['android_id' => $androidId]
-        );
+        // GPS harus dikirim berpasangan.
+        $hasLat = $r->filled('lat');
+        $hasLon = $r->filled('lon');
 
-        // ================= NOTIF (TIDAK DIUBAH) =================
-        $title = $r->input('notif_title');
-        $text  = $r->input('notif_text');
-
-        Log::info("NOTIF RECEIVED", [$title, $text]);
-
-        if (!empty($title) || !empty($text)) {
-
-            Notification::create([
-                'device_id' => $device->id,
-                'type' => 'app',
-                'message' => trim($title . ' ' . $text)
-            ]);
+        if ($hasLat !== $hasLon) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Latitude dan longitude harus dikirim bersamaan.',
+            ], 422);
         }
 
-        // ================= GPS (TIDAK DIUBAH) =================
-        if ($r->filled('lat') && $r->filled('lon')) {
+        $type = strtolower(trim((string) $r->header('X-Type', '')));
 
-            $lat = floatval($r->lat);
-            $lon = floatval($r->lon);
-
-            Log::info("GPS RECEIVED", [$lat, $lon]);
-
-            if ($lat == 0 || $lon == 0) {
-                return response()->json(['skip' => 'invalid gps']);
-            }
-
-            $last = DeviceLog::where('device_id', $device->id)
-                ->latest()
-                ->first();
-
-            if ($last && now()->diffInSeconds($last->created_at) < 5) {
-                return response()->json(['skip' => 'too fast']);
-            }
-
-            if ($last && $last->lat == $lat && $last->lon == $lon) {
-                return response()->json(['skip' => 'duplicate']);
-            }
-
-            DeviceLog::create([
-                'device_id' => $device->id,
-                'lat' => $lat,
-                'lon' => $lon
-            ]);
-        }
-
-        // ================= IMAGE (FULL FIXED ONLY HERE) =================
-
-        $type = $r->header('X-Type');
+        // Proses gambar sebelum menyimpan data lainnya.
+        $imagePath = null;
 
         if ($type === 'image') {
-
-            Log::info("IMAGE RECEIVED");
-
             $raw = $r->getContent();
 
-            if (!$raw || strlen($raw) < 500) {
-                Log::warning("EMPTY OR INVALID IMAGE");
-                return response()->json(['error' => 'invalid image'], 400);
+            if (!$raw) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Image payload kosong.',
+                ], 400);
             }
 
-            $fileName = 'img_' . time() . '.jpg';
-
-            $dir = storage_path('app/public/uploads');
-
-            if (!file_exists($dir)) {
-                mkdir($dir, 0777, true);
+            // Maksimal 10 MB.
+            if (strlen($raw) > 10 * 1024 * 1024) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Ukuran gambar maksimal 10 MB.',
+                ], 413);
             }
 
-            $fullPath = $dir . '/' . $fileName;
-
-            file_put_contents($fullPath, $raw);
-
-            $imgInfo = @getimagesize($fullPath);
+            $imgInfo = @getimagesizefromstring($raw);
 
             if ($imgInfo === false) {
-                unlink($fullPath);
-                return response()->json(['error' => 'invalid image'], 400);
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'File bukan gambar yang valid.',
+                ], 422);
             }
 
-            Upload::create([
-                'device_id' => $device->id,
-                'file_path' => 'uploads/' . $fileName,
-                'original_name' => $fileName
+            // Hanya format gambar yang diperbolehkan.
+            $allowedTypes = [
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+            ];
+
+            $mime = $imgInfo['mime'] ?? '';
+
+            if (!isset($allowedTypes[$mime])) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Format gambar tidak diizinkan.',
+                ], 422);
+            }
+
+            // Batasi dimensi gambar untuk mengurangi risiko resource exhaustion.
+            $width = $imgInfo[0];
+            $height = $imgInfo[1];
+
+            if (
+                $width < 1 ||
+                $height < 1 ||
+                ($width * $height) > 40000000
+            ) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Dimensi gambar tidak valid atau terlalu besar.',
+                ], 422);
+            }
+
+            $fileName = 'img_' .
+                \Illuminate\Support\Str::uuid() .
+                '.' . $allowedTypes[$mime];
+
+            $imagePath = 'uploads/' . $fileName;
+
+            $saved = \Illuminate\Support\Facades\Storage::disk('public')
+                ->put($imagePath, $raw);
+
+            if (!$saved) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Gagal menyimpan gambar.',
+                ], 500);
+            }
+        }
+
+        try {
+            // Daftarkan perangkat.
+            $device = Device::firstOrCreate(
+                ['device_id' => $deviceId],
+                ['android_id' => $androidId]
+            );
+
+            // Simpan notifikasi.
+            $title = $r->input('notif_title');
+            $text = $r->input('notif_text');
+
+            if (!empty($title) || !empty($text)) {
+                Notification::create([
+                    'device_id' => $device->id,
+                    'type' => 'app',
+                    'message' => trim(($title ?? '') . ' ' . ($text ?? '')),
+                ]);
+            }
+
+            // Simpan GPS.
+            if ($hasLat && $hasLon) {
+                $lat = (float) $r->input('lat');
+                $lon = (float) $r->input('lon');
+
+                if ($lat == 0 || $lon == 0) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => 'Koordinat GPS tidak valid.',
+                    ], 422);
+                }
+
+                $last = DeviceLog::where('device_id', $device->id)
+                    ->latest()
+                    ->first();
+
+                if ($last && $last->created_at->gt(now()->subSeconds(5))) {
+                    return response()->json([
+                        'ok' => true,
+                        'skip' => 'too fast',
+                    ]);
+                }
+
+                if (
+                    $last &&
+                    (float) $last->lat === $lat &&
+                    (float) $last->lon === $lon
+                ) {
+                    return response()->json([
+                        'ok' => true,
+                        'skip' => 'duplicate',
+                    ]);
+                }
+
+                DeviceLog::create([
+                    'device_id' => $device->id,
+                    'lat' => $lat,
+                    'lon' => $lon,
+                ]);
+            }
+
+            // Simpan informasi gambar ke database.
+            if ($imagePath !== null) {
+                Upload::create([
+                    'device_id' => $device->id,
+                    'file_path' => $imagePath,
+                    'original_name' => basename($imagePath),
+                ]);
+            }
+
+            Log::info('Tracking request processed', [
+                'has_gps' => $hasLat && $hasLon,
+                'has_notification' => !empty($title) || !empty($text),
+                'has_image' => $imagePath !== null,
             ]);
 
-            Log::info("IMAGE SAVED SUCCESS");
+            return response()->json([
+                'ok' => true,
+                'message' => 'Tracking data received.',
+            ]);
+        } catch (\Throwable $e) {
+            // Hapus file jika proses database gagal.
+            if ($imagePath !== null) {
+                \Illuminate\Support\Facades\Storage::disk('public')
+                    ->delete($imagePath);
+            }
+
+            Log::error('Tracking processing failed', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'ok' => false,
+                'message' => 'Internal server error.',
+            ], 500);
         }
-        
-        return response()->json([
-            'ok' => true
-        ]);
     }
+
 
     public function devices()
     {
