@@ -7,6 +7,11 @@ use Illuminate\Http\Request;
 use App\Models\BonWbp;
 use App\Models\BonWbpLog;
 use App\Models\Wbp;
+use App\Models\FcmToken;
+use App\Services\Kplp;
+use App\Services\HaloMinnaAccessCodeService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class KomandanJagaController extends Controller
 {
@@ -50,10 +55,16 @@ class KomandanJagaController extends Controller
             ]);
     
             // ================= UPDATE WBP =================
-            Wbp::where('id', $bon->wbp_id)->update([
-                'status_wbp' => 'AKTIF',
-                'keperluan'  => null,
-            ]);
+            $wbp = Wbp::query()
+                ->whereKey($bon->wbp_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $wbp->status_wbp = 'AKTIF';
+            $wbp->keperluan = null;
+            $wbp->save();
+
+            app(HaloMinnaAccessCodeService::class)->ensureForWbp($wbp);
     
             // ================= LOG =================
             BonWbpLog::create([

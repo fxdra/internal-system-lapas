@@ -1076,13 +1076,19 @@ class DataWbpController extends Controller
             'status_wbp' => 'required|in:AKTIF,BON,SAKIT,ISOLASI,PINDAH UPT,PULANG,MENINGGAL',
             'status_kamar' => 'required|in:Terbuka,Tertutup'
         ]);
-        $wbp = Wbp::findOrFail($request->id);
-        $wbp->status_wbp = $request->status_wbp;
-        $wbp->status_kamar = $request->status_kamar;
-        $wbp->save();
+        DB::transaction(function () use ($request) {
+            $wbp = Wbp::query()
+                ->whereKey($request->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        // Jika status berubah menjadi AKTIF, pastikan kode akses tersedia.
-        app(HaloMinnaAccessCodeService::class)->ensureForWbp($wbp);
+            $wbp->status_wbp = $request->status_wbp;
+            $wbp->status_kamar = $request->status_kamar;
+            $wbp->save();
+
+            // Jika status menjadi AKTIF, pastikan registrasi dan kode akses tersedia.
+            app(HaloMinnaAccessCodeService::class)->ensureForWbp($wbp);
+        });
 
         $countIsolasi = Wbp::where('status_wbp', 'AKTIF')
             ->where('status_kamar', 'Tertutup')

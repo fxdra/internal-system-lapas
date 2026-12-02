@@ -48,8 +48,6 @@ class ImportFileController extends Controller
 
         try {
 
-            DB::beginTransaction();
-
             for ($i = $start; $i < count($rows); $i++) {
 
                 if (
@@ -67,10 +65,12 @@ class ImportFileController extends Controller
                         $excelNoRegs[] = $noReg;
                     }
 
-                    $result = $this->importRow(
-                        $rows[$i],
-                        $mode
-                    );
+                    // Each row has its own transaction. If SIMPROIN registration
+                    // fails, the WBP change for this row is rolled back while
+                    // other valid rows can still be imported.
+                    $result = DB::transaction(function () use ($rows, $i, $mode) {
+                        return $this->importRow($rows[$i], $mode);
+                    });
 
                     switch ($result) {
 
@@ -97,7 +97,7 @@ class ImportFileController extends Controller
 
                             break;
                     }
-                } catch (\Exception $e) {
+                } catch (\Throwable $e) {
 
                     $errors[] = [
                         'row'   => $i + 1,
@@ -108,8 +108,6 @@ class ImportFileController extends Controller
                     continue;
                 }
             }
-
-            DB::commit();
 
             $excelNoRegs = array_unique($excelNoRegs);
 
@@ -130,9 +128,7 @@ class ImportFileController extends Controller
                     ->orderBy('nama')
                     ->get();
             }
-        } catch (\Exception $e) {
-
-            DB::rollBack();
+        } catch (\Throwable $e) {
 
             return response()->json([
                 'status'  => false,
