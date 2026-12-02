@@ -17,8 +17,20 @@ class HaloMinnaAccessCodeService
         }
 
         return DB::transaction(function () use ($wbp) {
+            // Lock parent row so concurrent requests cannot race while
+            // creating the one-to-one SIMPROIN registration.
+            $wbpTerkunci = Wbp::query()
+                ->whereKey($wbp->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Status may have changed while this request was waiting.
+            if ($wbpTerkunci->status_wbp !== 'AKTIF') {
+                return null;
+            }
+
             $registrasi = SimproinWbp::firstOrNew([
-                'wbp_id' => $wbp->id,
+                'wbp_id' => $wbpTerkunci->id,
             ]);
 
             if (!$registrasi->exists) {
