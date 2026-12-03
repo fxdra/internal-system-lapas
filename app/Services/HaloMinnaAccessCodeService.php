@@ -11,14 +11,23 @@ class HaloMinnaAccessCodeService
 {
     public function ensureForWbp(Wbp $wbp): ?SimproinWbp
     {
-        // Hanya WBP AKTIF yang mendapatkan kode akses.
-        if ($wbp->status_wbp !== 'AKTIF') {
-            return null;
-        }
-
         return DB::transaction(function () use ($wbp) {
+            // Ambil ulang data WBP dan kunci selama proses berlangsung.
+            $wbpTerkunci = Wbp::whereKey($wbp->id)
+                ->lockForUpdate()
+                ->first();
+
+            $statusDiizinkan = ['AKTIF', 'BON', 'SAKIT'];
+
+            if (
+                !$wbpTerkunci ||
+                !in_array($wbpTerkunci->status_wbp, $statusDiizinkan, true)
+            ) {
+                return null;
+            }
+
             $registrasi = SimproinWbp::firstOrNew([
-                'wbp_id' => $wbp->id,
+                'wbp_id' => $wbpTerkunci->id,
             ]);
 
             if (!$registrasi->exists) {

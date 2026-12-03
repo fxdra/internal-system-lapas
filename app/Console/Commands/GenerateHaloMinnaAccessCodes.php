@@ -2,116 +2,86 @@
 
 namespace App\Console\Commands;
 
-use App\Models\SimproinWbp;
 use App\Models\Wbp;
+use App\Services\HaloMinnaAccessCodeService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use App\Services\HaloMinnaAccessCodeService;
-use RuntimeException;
+use Throwable;
 
 class GenerateHaloMinnaAccessCodes extends Command
 {
-    protected $signature = 'halo-minna:generate-access-codes';
+    protected $signature = 'halo-minna:generate-access-codes
+                            {--dry-run : Hanya menghitung data tanpa membuat kode akses}';
 
-    protected $description = 'Generate kode akses Halo Minna untuk WBP berstatus AKTIF';
+    protected $description = 'Generate kode akses Halo Minna untuk WBP aktif yang belum terdaftar';
 
-    private int $dibuat = 0;
-    private int $kodeDitambahkan = 0;
-    private int $dilewati = 0;
-
-    public function handle(): int
+    public function handle(HaloMinnaAccessCodeService $service): int
     {
-        $totalAktif = Wbp::where('status_wbp', 'AKTIF')->count();
+        $query = Wbp::where('status_wbp', 'AKTIF')
+            ->whereNotExists(function ($subquery) {
+                $subquery->select(DB::raw(1))
+                    ->from('simproin_wbp')
+                    ->whereColumn('simproin_wbp.wbp_id', 'wbps.id');
+            });
 
-        if ($totalAktif === 0) {
-            $this->info('Tidak ada WBP berstatus AKTIF.');
+        $total = $query->count();
+
+        $this->info("WBP aktif yang belum terdaftar: {$total}");
+
+        if ($total === 0) {
+            $this->info('Tidak ada data yang perlu diproses.');
             return self::SUCCESS;
         }
 
-        $this->info("Memproses {$totalAktif} WBP berstatus AKTIF...");
+        if ($this->option('dry-run')) {
+            $this->warn('Dry-run: tidak ada perubahan database.');
+            return self::SUCCESS;
+        }
 
-        Wbp::where('status_wbp', 'AKTIF')
-            ->chunkById(200, function ($wbps) {
-                foreach ($wbps as $wbp) {
+        if (!$this->confirm("Buat registrasi dan kode akses untuk {$total} WBP?")) {
+            $this->warn('Proses dibatalkan.');
+            return self::SUCCESS;
+        }
 
-                    // Ambil kondisi registrasi sebelum diproses.
-                    $registrasiSebelum = SimproinWbp::where(
-                        'wbp_id',
-                        $wbp->id
-                    )->first();
+        $berhasil = 0;
+        $gagal = 0;
 
-                    $recordBaru = !$registrasiSebelum;
-                    $kodeSebelumnya = $registrasiSebelum?->kode_akses;
+        $query->chunkById(100, function ($wbps) use (
+            $service,
+            &$berhasil,
+            &$gagal
+        ) {
+            foreach ($wbps as $wbp) {
+                try {
+                    $registrasi = $service->ensureForWbp($wbp);
 
-                    // Serahkan proses pembuatan kode ke service.
-                    $registrasi = app(HaloMinnaAccessCodeService::class)
-                        ->ensureForWbp($wbp);
-
-                    // WBP nonaktif tidak diproses.
-                    if (!$registrasi) {
-                        $this->dilewati++;
-                        continue;
+                    if ($registrasi && filled($registrasi->kode_akses)) {
+                        $berhasil++;
+                    } else {
+                        $gagal++;
+                        $this->error("WBP ID {$wbp->id}: tidak berhasil dibuat.");
                     }
+                } catch (Throwable $e) {
+                    $gagal++;
+                    report($e);
 
-                    // Hitung record baru.
-                    if ($recordBaru) {
-                        $this->dibuat++;
-                    }
-
-                    // Hitung kode akses yang baru dibuat.
-                    if (blank($kodeSebelumnya) && filled($registrasi->kode_akses)) {
-                        $this->kodeDitambahkan++;
-                    }
-
-                    // Record lama dengan kode akses yang sudah tersedia.
-                    if (!$recordBaru && filled($kodeSebelumnya)) {
-                        $this->dilewati++;
-                    }
+                    $this->error(
+                        "WBP ID {$wbp->id}: {$e->getMessage()}"
+                    );
                 }
-            });
+            }
+        });
 
         $this->newLine();
-        $this->info('Proses generate kode akses selesai.');
         $this->table(
             ['Keterangan', 'Jumlah'],
             [
-                ['Record simproin baru', $this->dibuat],
-                ['Kode akses dibuat/ditambahkan', $this->kodeDitambahkan],
-                ['Data tanpa perubahan', $this->dilewati],
+                ['Berhasil', $berhasil],
+                ['Gagal', $gagal],
+                ['Target awal', $total],
             ]
         );
 
-        return self::SUCCESS;
-    }
-
-    private function generateKodeAkses(): string
-    {
-        // Tidak menggunakan I, O, 0, dan 1 agar mudah dibaca.
-        $karakter = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-        for ($percobaan = 0; $percobaan < 20; $percobaan++) {
-            $kode = 'BNCY-';
-
-            for ($i = 0; $i < 8; $i++) {
-                $kode .= $karakter[random_int(0, strlen($karakter) - 1)];
-            }
-
-            // Pastikan kode belum digunakan oleh registrasi lain.
-            $kodeSudahDipakai = SimproinWbp::where('kode_akses', $kode)
-                ->exists();
-
-            // Pastikan kode yang pernah dicabut tidak diterbitkan kembali.
-            $kodePernahDicabut = DB::table('riwayat_kode_akses')
-                ->where('kode_akses_hash', hash('sha256', $kode))
-                ->exists();
-
-            if (!$kodeSudahDipakai && !$kodePernahDicabut) {
-                return $kode;
-            }
-        }
-
-        throw new RuntimeException(
-            'Gagal membuat kode akses unik setelah 20 percobaan.'
-        );
+        return $gagal > 0 ? self::FAILURE : self::SUCCESS;
     }
 }

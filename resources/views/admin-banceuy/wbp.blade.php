@@ -1941,6 +1941,95 @@
             color: #e2e8f0 !important;
         }
 
+        /* ================= DARK THEME - DELETE MODAL ================= */
+
+        html.app-skin-dark #deleteModal .delete-modal-card {
+            background: #182235 !important;
+            color: #e5e7eb !important;
+            border: 1px solid #334155 !important;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, .45) !important;
+        }
+
+        /* HEADER */
+        html.app-skin-dark #deleteModal .delete-modal-header {
+            background: #182235 !important;
+            border-bottom: 1px solid #334155 !important;
+        }
+
+        html.app-skin-dark #deleteModal .delete-modal-header h5 {
+            color: #f1f5f9 !important;
+        }
+
+        /* TOMBOL CLOSE */
+        html.app-skin-dark #deleteModal .delete-modal-close {
+            background: #263449 !important;
+            color: #e2e8f0 !important;
+        }
+
+        html.app-skin-dark #deleteModal .delete-modal-close:hover {
+            background: #35465e !important;
+            color: #f87171 !important;
+        }
+
+        /* BODY DAN KETERANGAN */
+        html.app-skin-dark #deleteModal .delete-modal-body {
+            background: #182235 !important;
+            color: #cbd5e1 !important;
+        }
+
+        html.app-skin-dark #deleteModal .delete-modal-body p {
+            color: #aab7c8 !important;
+        }
+
+        /* INPUT PASSWORD */
+        html.app-skin-dark #deleteModal #deletePassword {
+            background: #111b2b !important;
+            color: #e5e7eb !important;
+            border: 1px solid #3b4a60 !important;
+            caret-color: #ffffff !important;
+        }
+
+        html.app-skin-dark #deleteModal #deletePassword::placeholder {
+            color: #8291a7 !important;
+            opacity: 1 !important;
+        }
+
+        html.app-skin-dark #deleteModal #deletePassword:focus {
+            background: #111b2b !important;
+            color: #ffffff !important;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 .2rem rgba(59, 130, 246, .2) !important;
+        }
+
+        /* TOMBOL BATAL */
+        html.app-skin-dark #deleteModal #cancelDelete {
+            background: #263449 !important;
+            color: #e2e8f0 !important;
+            border-color: #3b4a60 !important;
+        }
+
+        html.app-skin-dark #deleteModal #cancelDelete:hover {
+            background: #35465e !important;
+        }
+
+        /* TOMBOL HAPUS */
+        html.app-skin-dark #deleteModal #confirmDelete {
+            background: #dc3545 !important;
+            color: #ffffff !important;
+            border: 1px solid #ef4444 !important;
+            box-shadow: 0 3px 10px rgba(220, 53, 69, .2) !important;
+        }
+
+        html.app-skin-dark #deleteModal #confirmDelete:hover {
+            background: #bb2d3b !important;
+            border-color: #dc3545 !important;
+        }
+
+        html.app-skin-dark #deleteModal #confirmDelete:disabled {
+            opacity: .65 !important;
+            cursor: not-allowed !important;
+        }
+
         @media (max-width: 768px) {
 
             html.app-skin-dark #modalDetail .detail-card,
@@ -3082,13 +3171,13 @@
                                     ${
                                         fullAccess
                                             ? `
-                                                                                                <button class="action-btn btn-detail" data-id="${w.id}">
-                                                                                                    Detail
-                                                                                                </button>
-                                                                                                <button class="action-btn btn-delete" data-id="${w.id}">
-                                                                                                    Hapus
-                                                                                                </button>
-                                                                                            `
+                                                                                                    <button class="action-btn btn-detail" data-id="${w.id}">
+                                                                                                        Detail
+                                                                                                    </button>
+                                                                                                    <button class="action-btn btn-delete" data-id="${w.id}">
+                                                                                                        Hapus
+                                                                                                    </button>
+                                                                                                `
                                         : ''
                                     }
                                 </div>
@@ -3398,31 +3487,31 @@
                             </div>
                         </div>
                         ${keterangan && keterangan.trim() !== '' ? `
-                                                                            <div class="mt-3" id="detailKeteranganSection">
-                                                                                <label class="fw-bold mb-2 d-block">
-                                                                                    Tanggal Keterangan
-                                                                                </label>
-                                                                                <div class="border rounded p-2 bg-light">
-                                                                                    ${tanggal && tanggal.trim() !== '' ? tanggal : '-'}
-                                                                                </div>
+                                                                                <div class="mt-3" id="detailKeteranganSection">
+                                                                                    <label class="fw-bold mb-2 d-block">
+                                                                                        Tanggal Keterangan
+                                                                                    </label>
+                                                                                    <div class="border rounded p-2 bg-light">
+                                                                                        ${tanggal && tanggal.trim() !== '' ? tanggal : '-'}
+                                                                                    </div>
 
-                                                                                <label class="fw-bold mb-2 mt-3 d-block">
-                                                                                    Keterangan
-                                                                                </label>
-                                                                                <div class="detail-keterangan-box"
-                                                                                    style="
-                                                                                        min-height:80px;
-                                                                                        border-radius:12px;
-                                                                                        padding:16px;
-                                                                                        white-space:pre-wrap;
-                                                                                        word-break:break-word;
-                                                                                        overflow-wrap:break-word;
-                                                                                        font-size:15px;
-                                                                                        line-height:1.7;
-                                                                                        text-align:left;
-                                                                                    ">${keterangan}</div>
-                                                                            </div>
-                                                                        ` : ''}
+                                                                                    <label class="fw-bold mb-2 mt-3 d-block">
+                                                                                        Keterangan
+                                                                                    </label>
+                                                                                    <div class="detail-keterangan-box"
+                                                                                        style="
+                                                                                            min-height:80px;
+                                                                                            border-radius:12px;
+                                                                                            padding:16px;
+                                                                                            white-space:pre-wrap;
+                                                                                            word-break:break-word;
+                                                                                            overflow-wrap:break-word;
+                                                                                            font-size:15px;
+                                                                                            line-height:1.7;
+                                                                                            text-align:left;
+                                                                                        ">${keterangan}</div>
+                                                                                </div>
+                                                                            ` : ''}
                         <div class="mt-4 text-end d-flex gap-2 justify-content-end">
                             <button
                                 class="btn btn-primary btn-edit-wbp"

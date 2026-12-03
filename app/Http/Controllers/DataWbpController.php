@@ -730,7 +730,7 @@ class DataWbpController extends Controller
                 'wbp_id'          => $wbp->id,
                 'no_rekam_medis'  => null,
             ]);
-            // Generate kode akses Halo Minna jika WBP berstatus AKTIF.
+            // Generate kode akses Halo Minna jika WBP berstatus AKTIF, BON, dan SAKIT.
             app(HaloMinnaAccessCodeService::class)->ensureForWbp($wbp);
 
             DB::commit();
@@ -904,6 +904,7 @@ class DataWbpController extends Controller
     public function destroy(Request $request, $id)
     {
         $user = Auth::guard('admin')->user();
+
         // ================= VALIDASI AUTH =================
         if (!$user) {
             return response()->json([
@@ -911,6 +912,7 @@ class DataWbpController extends Controller
                 'message' => 'Unauthorized user.'
             ], 401);
         }
+
         // ================= VALIDASI PASSWORD =================
         if (!Hash::check($request->password, $user->password)) {
             return response()->json([
@@ -918,30 +920,96 @@ class DataWbpController extends Controller
                 'message' => 'Password yang Anda masukkan salah.'
             ], 422);
         }
+
         DB::beginTransaction();
+
         try {
             $wbp = Wbp::findOrFail($id);
+
             $namaWbp = $wbp->nama ?? '-';
-            $wbp->delete();
-            Log::info('Menghapus Data WBP', [
-                'user_id'   => $user->id,
-                'username'  => $user->nama,
-                'wbp_id'    => $id,
-                'keterangan' => 'Menghapus WBP: ' . $namaWbp,
-                'ip_address' => $request->ip(),
-                'tanggal'   => now(),
-            ]);
+            $fotoWbp = $wbp->foto_wbp;
+
             DB::commit();
-            return response()->json([
-                'success' => true
+
+            // ================= HAPUS FILE FOTO =================
+            if ($fotoWbp) {
+                // Ubah storage/foto_wbp/nama.jpg
+                // menjadi foto_wbp/nama.jpg
+                $pathFoto = preg_replace(
+                    '#^storage/#',
+                    '',
+                    $fotoWbp
+                );
+
+                // Pastikan foto tidak digunakan WBP lain.
+                $masihDigunakan = Wbp::where('foto_wbp', $fotoWbp)->exists();
+
+                if (!$masihDigunakan && Storage::disk('public')->exists($pathFoto)) {
+                    Storage::disk('public')->delete($pathFoto);
+                }
+            }
+
+            // ================= HAPUS DATA TERKAIT =================
+
+            // 1. Hapus histori isolasi.
+            DB::table('wbp_isolasi_histories')
+                ->where('wbp_id', $wbp->id)
+                ->delete();
+
+            // 2. Hapus data pembinaan.
+            DB::table('wbp_pembinaan')
+                ->where('wbp_id', $wbp->id)
+                ->delete();
+
+            // 3. Hapus registrasi SIMPROIN.
+            // Riwayat kode akses ikut terhapus melalui ON DELETE CASCADE.
+            DB::table('simproin_wbp')
+                ->where('wbp_id', $wbp->id)
+                ->delete();
+
+            // 4. Hapus data titipan.
+            DB::table('titipans')
+                ->where('wbp_id', $wbp->id)
+                ->delete();
+
+            // 5. Hapus data klinik.
+            DB::table('wbp_klinik')
+                ->where('wbp_id', $wbp->id)
+                ->delete();
+
+            // 6. Hapus data BON.
+            DB::table('bon_wbps')
+                ->where('wbp_id', $wbp->id)
+                ->delete();
+
+            // 7. Hapus data utama WBP.
+            $wbp->delete();
+
+            // ================= AUDIT LOG =================
+            Log::info('Menghapus Data WBP', [
+                'user_id'    => $user->id,
+                'username'   => $user->nama,
+                'wbp_id'     => $id,
+                'keterangan' => 'Menghapus WBP beserta seluruh data terkait: ' . $namaWbp,
+                'ip_address' => $request->ip(),
+                'tanggal'    => now(),
             ]);
-        } catch (\Exception $e) {
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Data WBP beserta seluruh data terkait berhasil dihapus.'
+            ]);
+        } catch (\Throwable $e) {
             DB::rollBack();
+
             Log::error('Delete WBP gagal', [
-                'error' => $e->getMessage(),
-                'wbp_id' => $id,
+                'error'   => $e->getMessage(),
+                'wbp_id'  => $id,
                 'user_id' => $user->id ?? null
             ]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Terjadi kesalahan server.'

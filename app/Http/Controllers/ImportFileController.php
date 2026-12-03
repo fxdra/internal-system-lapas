@@ -6,9 +6,6 @@ use App\Models\Wbp;
 use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Illuminate\Support\Facades\DB;
-use App\Helpers\WbpHelper;
-use App\Models\Kamar;
-use App\Services\KamarService;
 use Illuminate\Support\Facades\Log;
 use App\Services\HaloMinnaAccessCodeService;
 
@@ -48,8 +45,6 @@ class ImportFileController extends Controller
 
         try {
 
-            DB::beginTransaction();
-
             for ($i = $start; $i < count($rows); $i++) {
 
                 if (
@@ -63,14 +58,17 @@ class ImportFileController extends Controller
 
                     $noReg = trim((string) ($rows[$i][1] ?? ''));
 
-                    if ($noReg !== null) {
+                    if ($noReg !== '') {
                         $excelNoRegs[] = $noReg;
                     }
 
-                    $result = $this->importRow(
-                        $rows[$i],
-                        $mode
-                    );
+                    // Setiap baris diproses dalam transaksi tersendiri.
+                    $result = DB::transaction(function () use ($rows, $i, $mode) {
+                        return $this->importRow(
+                            $rows[$i],
+                            $mode
+                        );
+                    });
 
                     switch ($result) {
 
@@ -97,7 +95,7 @@ class ImportFileController extends Controller
 
                             break;
                     }
-                } catch (\Exception $e) {
+                } catch (\Throwable $e) {
 
                     $errors[] = [
                         'row'   => $i + 1,
@@ -108,8 +106,6 @@ class ImportFileController extends Controller
                     continue;
                 }
             }
-
-            DB::commit();
 
             $excelNoRegs = array_unique($excelNoRegs);
 
@@ -130,9 +126,7 @@ class ImportFileController extends Controller
                     ->orderBy('nama')
                     ->get();
             }
-        } catch (\Exception $e) {
-
-            DB::rollBack();
+        } catch (\Throwable $e) {
 
             return response()->json([
                 'status'  => false,
