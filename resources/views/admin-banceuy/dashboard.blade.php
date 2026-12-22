@@ -1144,7 +1144,9 @@
                                                         </label>
                                                     </div>
 
-                                                    @foreach ($selMaksimumPending as $riwayat)
+                                                    @foreach ($selMaksimumPending->sortBy(function ($riwayat) {
+                                                            return (int) preg_replace('/\D+/', '', $riwayat->kamar->lokasi_sel ?? '');
+                                                        }) as $riwayat)
                                                         <div class="form-check mb-2">
                                                             <input type="checkbox"
                                                                 class="form-check-input sel-maksimum-checkbox"
@@ -1155,7 +1157,6 @@
                                                                 for="selMaksimum{{ $riwayat->id }}">
                                                                 {{ $riwayat->wbp->nama ?? 'Nama WBP tidak tersedia' }}
                                                                 — Sel Maksimum ({{ $riwayat->kamar->lokasi_sel ?? '-' }})
-                                                                {{ $riwayat->kamar->lokasi_sel ?? '-' }}
                                                             </label>
                                                         </div>
                                                     @endforeach
