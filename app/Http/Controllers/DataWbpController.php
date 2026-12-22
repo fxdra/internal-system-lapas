@@ -390,7 +390,6 @@ class DataWbpController extends Controller
             'status_kamar' => $data->status_kamar,
             'tanggal' => $data->tanggal,
             'keterangan' => $data->keterangan,
-            'jenis_kejahatan' => $data->jenis_kejahatan,
 
             // Informasi Sel Maksimum
             'isolasi' => $infoIsolasi,
@@ -510,7 +509,7 @@ class DataWbpController extends Controller
                 'max:100',
             ],
             // ================= PERKARA =================
-            'jenis_kejahatan' => [
+            'asal_upt' => [
                 'nullable',
                 'string',
                 'max:100',
@@ -690,7 +689,7 @@ class DataWbpController extends Controller
                 'agama'           => $validated['agama'] ?? null,
                 'klasifikasi_wbp' => $validated['klasifikasi_wbp'],
                 // ================= PERKARA =================
-                'jenis_kejahatan' => $validated['jenis_kejahatan'] ?? null,
+                'asal_upt' => $validated['asal_upt'] ?? null,
                 'pasal'           => $validated['pasal'] ?? null,
                 'putusan'         => $validated['putusan'] ?? null,
                 'putusan_bulan'   => $validated['putusan_bulan'] ?? null,
@@ -784,7 +783,7 @@ class DataWbpController extends Controller
             'negara' => 'nullable|string|max:50',
             'agama' => 'nullable|string|max:30',
             'klasifikasi_wbp' => 'nullable|string|max:100',
-            'jenis_kejahatan' => 'nullable|string|max:100',
+            'asal_upt' => 'nullable|string|max:100',
             'pasal' => 'nullable|string|max:255',
             'putusan' => 'nullable|string|max:255',
             'putusan_bulan' => 'nullable|integer|min:0',
@@ -823,7 +822,7 @@ class DataWbpController extends Controller
                 'negara' => $request->negara,
                 'agama' => $request->agama,
                 'klasifikasi_wbp' => $request->klasifikasi_wbp,
-                'jenis_kejahatan' => $request->jenis_kejahatan,
+                'asal_upt' => $request->asal_upt,
                 'pasal' => $request->pasal,
                 'putusan' => $request->putusan,
                 'putusan_bulan' => $request->putusan_bulan,

@@ -2325,10 +2325,10 @@
                     </h6>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">
-                                Jenis Kejahatan
+                            <label class="form-label">
+                                Asal UPT
                             </label>
-                            <input type="text" class="form-control" id="edit_jenis_kejahatan" name="jenis_kejahatan">
+                            <input type="text" name="asal_upt" class="form-control">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold">
@@ -2820,10 +2820,10 @@
                             </h6>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">
-                                Jenis Kejahatan
+                            <label class="form-label fw-bold">
+                                Asal UPT
                             </label>
-                            <input type="text" name="jenis_kejahatan" class="form-control">
+                            <input type="text" class="form-control" id="edit_asal_upt" name="asal_upt">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">
@@ -3171,13 +3171,13 @@
                                     ${
                                         fullAccess
                                             ? `
-                                                                                                                                            <button class="action-btn btn-detail" data-id="${w.id}">
-                                                                                                                                                Detail
-                                                                                                                                            </button>
-                                                                                                                                            <button class="action-btn btn-delete" data-id="${w.id}">
-                                                                                                                                                Hapus
-                                                                                                                                            </button>
-                                                                                                                                        `
+                                                                                                                                                                <button class="action-btn btn-detail" data-id="${w.id}">
+                                                                                                                                                                    Detail
+                                                                                                                                                                </button>
+                                                                                                                                                                <button class="action-btn btn-delete" data-id="${w.id}">
+                                                                                                                                                                    Hapus
+                                                                                                                                                                </button>
+                                                                                                                                                            `
                                         : ''
                                     }
                                 </div>
@@ -3487,31 +3487,31 @@
                             </div>
                         </div>
                         ${keterangan && keterangan.trim() !== '' ? `
-                                            <div class="mt-3" id="detailKeteranganSection">
-                                                <label class="fw-bold mb-2 d-block">
-                                                    Tanggal Keterangan
-                                                </label>
-                                                <div class="border rounded p-2 bg-light">
-                                                    ${tanggal && tanggal.trim() !== '' ? tanggal : '-'}
-                                                </div>
+                                                                <div class="mt-3" id="detailKeteranganSection">
+                                                                    <label class="fw-bold mb-2 d-block">
+                                                                        Tanggal Keterangan
+                                                                    </label>
+                                                                    <div class="border rounded p-2 bg-light">
+                                                                        ${tanggal && tanggal.trim() !== '' ? tanggal : '-'}
+                                                                    </div>
 
-                                                <label class="fw-bold mb-2 mt-3 d-block">
-                                                    Keterangan
-                                                </label>
-                                                <div class="detail-keterangan-box"
-                                                    style="
-                                                        min-height:80px;
-                                                        border-radius:12px;
-                                                        padding:16px;
-                                                        white-space:pre-wrap;
-                                                        word-break:break-word;
-                                                        overflow-wrap:break-word;
-                                                        font-size:15px;
-                                                        line-height:1.7;
-                                                        text-align:left;
-                                                    ">${keterangan}</div>
-                                            </div>
-                                        ` : ''}
+                                                                    <label class="fw-bold mb-2 mt-3 d-block">
+                                                                        Keterangan
+                                                                    </label>
+                                                                    <div class="detail-keterangan-box"
+                                                                        style="
+                                                                            min-height:80px;
+                                                                            border-radius:12px;
+                                                                            padding:16px;
+                                                                            white-space:pre-wrap;
+                                                                            word-break:break-word;
+                                                                            overflow-wrap:break-word;
+                                                                            font-size:15px;
+                                                                            line-height:1.7;
+                                                                            text-align:left;
+                                                                        ">${keterangan}</div>
+                                                                </div>
+                                                            ` : ''}
                         <div class="mt-4 text-end d-flex gap-2 justify-content-end">
                             <button
                                 class="btn btn-primary btn-edit-wbp"
@@ -3567,7 +3567,7 @@
                 $('#edit_agama').val(res.agama ?? '');
                 $('#edit_klasifikasi_wbp').val(res.klasifikasi_wbp ?? '');
                 // ================= PERKARA =================
-                $('#edit_jenis_kejahatan').val(res.jenis_kejahatan ?? '');
+                $('#edit_asal_upt').val(res.asal_upt ?? '');
                 $('#edit_pasal').val(res.pasal ?? '');
                 $('#edit_putusan').val(res.putusan ?? '');
                 $('#edit_putusan_bulan').val(res.putusan_bulan ?? '');
@@ -4329,9 +4329,9 @@
                     maxLength: 100,
                     label: 'Klasifikasi WBP'
                 },
-                jenis_kejahatan: {
+                asal_upt: {
                     maxLength: 100,
-                    label: 'Jenis Kejahatan'
+                    label: 'Asal UPT'
                 },
                 pasal: {
                     maxLength: 255,
