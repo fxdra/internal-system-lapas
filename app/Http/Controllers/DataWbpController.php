@@ -291,7 +291,6 @@ class DataWbpController extends Controller
         ]);
     }
 
-
     public function detail($id)
     {
         $data = Wbp::with('kamar')->findOrFail($id);
@@ -399,7 +398,6 @@ class DataWbpController extends Controller
             'foto_wbp' => $data->foto_wbp,
         ]);
     }
-
 
     public function getBlok()
     {
