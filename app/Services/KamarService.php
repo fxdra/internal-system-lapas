@@ -530,10 +530,10 @@ class KamarService
         if ($totalSelMaksimumPending > 0) {
             $alerts->push([
                 'type' => 'sel_maksimum',
-                'level' => 'warning',
+                'level' => 'danger',
                 'title' => "{$totalSelMaksimumPending} WBP Menunggu Verifikasi Sel Maksimum",
                 'message' => 'WBP telah mencapai masa 14 hari dan memerlukan verifikasi petugas.',
-                'priority' => 2,
+                'priority' => 0,
             ]);
         }
 

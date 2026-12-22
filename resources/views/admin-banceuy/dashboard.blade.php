@@ -1154,7 +1154,8 @@
                                                             <label class="form-check-label"
                                                                 for="selMaksimum{{ $riwayat->id }}">
                                                                 {{ $riwayat->wbp->nama ?? 'Nama WBP tidak tersedia' }}
-                                                                — Sel {{ $riwayat->kamar->lokasi_sel ?? '-' }}
+                                                                — Sel Maksimum ({{ $riwayat->kamar->lokasi_sel ?? '-' }})
+                                                                {{ $riwayat->kamar->lokasi_sel ?? '-' }}
                                                             </label>
                                                         </div>
                                                     @endforeach
