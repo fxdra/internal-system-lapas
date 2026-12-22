@@ -363,6 +363,7 @@ class DataWbpController extends Controller
             'id' => $data->id,
             'nama' => $data->nama,
             'no_reg_instansi' => $data->no_reg_instansi,
+            'asal_upt' => $data->asal_upt,
             'blok' => $data->kamar->kode_blok ?? '-',
             'sel' => $data->kamar->lokasi_sel ?? '-',
             'total_bulan_remisi' => $data->total_bulan_remisi,

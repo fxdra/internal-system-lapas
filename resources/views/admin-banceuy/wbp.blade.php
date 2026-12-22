@@ -3171,13 +3171,13 @@
                                     ${
                                         fullAccess
                                             ? `
-                                                                                                        <button class="action-btn btn-detail" data-id="${w.id}">
-                                                                                                            Detail
-                                                                                                        </button>
-                                                                                                        <button class="action-btn btn-delete" data-id="${w.id}">
-                                                                                                            Hapus
-                                                                                                        </button>
-                                                                                                    `
+                                                                                                                                            <button class="action-btn btn-detail" data-id="${w.id}">
+                                                                                                                                                Detail
+                                                                                                                                            </button>
+                                                                                                                                            <button class="action-btn btn-delete" data-id="${w.id}">
+                                                                                                                                                Hapus
+                                                                                                                                            </button>
+                                                                                                                                        `
                                         : ''
                                     }
                                 </div>
@@ -3294,7 +3294,7 @@
                 let nama = res.nama ?? '-';
                 let tanggal = res.tanggal ?? '-';
                 let keterangan = res.keterangan ?? '';
-                let jenis_kejahatan = res.jenis_kejahatan ?? '';
+                let asal_upt = res.asal_upt ?? '';
                 let bulanRemisi = res.total_bulan_remisi ?? '-';
                 let hariRemisi = res.total_hari_remisi ?? '-';
                 let pasal = res.pasal ?? '';
@@ -3478,8 +3478,8 @@
                                 </span>
                             </div>
                             <div class="detail-info-item">
-                                <b>Jenis Kejahatan:</b>
-                                <span>${jenis_kejahatan || '-'}</span>
+                                <b>Asal UPT:</b>
+                                <span>${asal_upt || '-'}</span>
                             </div>
                             <div class="detail-info-item">
                                 <b>Ekspirasi:</b>
@@ -3487,31 +3487,31 @@
                             </div>
                         </div>
                         ${keterangan && keterangan.trim() !== '' ? `
-                                                                                    <div class="mt-3" id="detailKeteranganSection">
-                                                                                        <label class="fw-bold mb-2 d-block">
-                                                                                            Tanggal Keterangan
-                                                                                        </label>
-                                                                                        <div class="border rounded p-2 bg-light">
-                                                                                            ${tanggal && tanggal.trim() !== '' ? tanggal : '-'}
-                                                                                        </div>
+                                            <div class="mt-3" id="detailKeteranganSection">
+                                                <label class="fw-bold mb-2 d-block">
+                                                    Tanggal Keterangan
+                                                </label>
+                                                <div class="border rounded p-2 bg-light">
+                                                    ${tanggal && tanggal.trim() !== '' ? tanggal : '-'}
+                                                </div>
 
-                                                                                        <label class="fw-bold mb-2 mt-3 d-block">
-                                                                                            Keterangan
-                                                                                        </label>
-                                                                                        <div class="detail-keterangan-box"
-                                                                                            style="
-                                                                                                min-height:80px;
-                                                                                                border-radius:12px;
-                                                                                                padding:16px;
-                                                                                                white-space:pre-wrap;
-                                                                                                word-break:break-word;
-                                                                                                overflow-wrap:break-word;
-                                                                                                font-size:15px;
-                                                                                                line-height:1.7;
-                                                                                                text-align:left;
-                                                                                            ">${keterangan}</div>
-                                                                                    </div>
-                                                                                ` : ''}
+                                                <label class="fw-bold mb-2 mt-3 d-block">
+                                                    Keterangan
+                                                </label>
+                                                <div class="detail-keterangan-box"
+                                                    style="
+                                                        min-height:80px;
+                                                        border-radius:12px;
+                                                        padding:16px;
+                                                        white-space:pre-wrap;
+                                                        word-break:break-word;
+                                                        overflow-wrap:break-word;
+                                                        font-size:15px;
+                                                        line-height:1.7;
+                                                        text-align:left;
+                                                    ">${keterangan}</div>
+                                            </div>
+                                        ` : ''}
                         <div class="mt-4 text-end d-flex gap-2 justify-content-end">
                             <button
                                 class="btn btn-primary btn-edit-wbp"
@@ -3848,10 +3848,10 @@
             $('#modalDetail').fadeOut(200);
             $('#modalEditKamar').fadeIn(200);
             $('#editBody').html(`
-                                                                            <div class="text-center p-4">
-                                                                                Loading...
-                                                                            </div>
-                                                                        `);
+                <div class="text-center p-4">
+                    Loading...
+                </div>
+            `);
             $.get('/admin-banceuy/kamar/all', function(kamarList) {
                 let option = `<option value="">Pilih Kamar Tujuan</option>`;
                 let currentBlok = '';
@@ -3859,14 +3859,14 @@
                     if (currentBlok !== kamar.kode_blok) {
                         currentBlok = kamar.kode_blok;
                         option += `
-                                                                                    <optgroup label="BLOK ${currentBlok}">
-                                                                                `;
+                        <optgroup label="BLOK ${currentBlok}">
+                    `;
                     }
                     option += `
-                                                                                <option value="${kamar.id}">
-                                                                                    BLOK ${kamar.kode_blok} - ${kamar.lokasi_sel}
-                                                                                </option>
-                                                                            `;
+                    <option value="${kamar.id}">
+                        BLOK ${kamar.kode_blok} - ${kamar.lokasi_sel}
+                    </option>
+                `;
                     if (
                         i === kamarList.length - 1 ||
                         kamarList[i + 1].kode_blok !== currentBlok
@@ -3876,30 +3876,30 @@
                 });
                 $('#kamar_id').html(option);
                 $('#editBody').html(`
-                                                                            <input type="hidden" id="edit_wbp_id" value="${wbpId}">
-                                                                            <div class="mb-3">
-                                                                                <label>Nama WBP</label>
-                                                                                <input type="text" class="form-control" value="${nama ?? ''}" readonly>
-                                                                            </div>
-                                                                            <div class="mb-3">
-                                                                                <label>Kamar Saat Ini</label>
-                                                                                <input type="text" class="form-control" value="BLOK ${kamarSaatIni ?? ''}" readonly>
-                                                                            </div>
-                                                                            <div class="mb-3">
-                                                                                <label>Kamar Tujuan</label>
-                                                                                <select id="kamar_tujuan" class="form-control">
-                                                                                    ${option}
-                                                                                </select>
-                                                                            </div>
-                                                                            <div class="d-flex justify-content-center gap-2 mt-3">
-                                                                                <button type="button" class="btn btn-secondary" id="closeEditModal">
-                                                                                    Batal
-                                                                                </button>
-                                                                                <button type="button" class="btn btn-success" id="btnSimpanKamar">
-                                                                                    Simpan
-                                                                                </button>
-                                                                            </div>
-                                                                        `);
+                <input type="hidden" id="edit_wbp_id" value="${wbpId}">
+                <div class="mb-3">
+                    <label>Nama WBP</label>
+                    <input type="text" class="form-control" value="${nama ?? ''}" readonly>
+                </div>
+                <div class="mb-3">
+                    <label>Kamar Saat Ini</label>
+                    <input type="text" class="form-control" value="BLOK ${kamarSaatIni ?? ''}" readonly>
+                </div>
+                <div class="mb-3">
+                    <label>Kamar Tujuan</label>
+                    <select id="kamar_tujuan" class="form-control">
+                        ${option}
+                    </select>
+                </div>
+                <div class="d-flex justify-content-center gap-2 mt-3">
+                    <button type="button" class="btn btn-secondary" id="closeEditModal">
+                        Batal
+                    </button>
+                    <button type="button" class="btn btn-success" id="btnSimpanKamar">
+                        Simpan
+                    </button>
+                </div>
+                `);
             });
         });
 
@@ -3937,48 +3937,48 @@
             $('#modalDetail').fadeOut(200);
             $('#modalEditStatus').fadeIn(200);
             $('#statusBody').html(`
-                                                                            <input
-                                                                                type="hidden"
-                                                                                id="status_wbp_id"
-                                                                                value="${id}">
-                                                                            <div class="mb-3">
-                                                                                <label>Nama WBP</label>
-                                                                                <input
-                                                                                    type="text"
-                                                                                    class="form-control"
-                                                                                    value="${nama}"
-                                                                                    readonly>
-                                                                            </div>
-                                                                            <div class="mb-3">
-                                                                                <label>Status WBP</label>
-                                                                                <select
-                                                                                    id="status_wbp"
-                                                                                    class="form-control">
-                                                                                    <option value="AKTIF">AKTIF</option>
-                                                                                    <option value="PINDAH UPT">PINDAH UPT</option>
-                                                                                    <option value="BON">BON</option>
-                                                                                    <option value="SAKIT">SAKIT</option>
-                                                                                    <option value="PULANG">PULANG</option>
-                                                                                    <option value="MENINGGAL">MENINGGAL</option>
-                                                                                </select>
-                                                                            </div>
-                                                                            <div class="mb-3">
-                                                                                <label>Status Kamar</label>
-                                                                                <select
-                                                                                    id="status_kamar"
-                                                                                    class="form-control">
-                                                                                    <option value="Terbuka">Terbuka</option>
-                                                                                    <option value="Tertutup">Tertutup</option>
-                                                                                </select>
-                                                                            </div>
-                                                                                <div class="text-end">
-                                                                                    <button
-                                                                                        class="btn btn-success"
-                                                                                        id="btnSimpanStatus">
-                                                                                        Simpan
-                                                                                    </button>
-                                                                                </div>
-                                                                            `);
+            <input
+                type="hidden"
+                id="status_wbp_id"
+                value="${id}">
+            <div class="mb-3">
+                <label>Nama WBP</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    value="${nama}"
+                    readonly>
+            </div>
+            <div class="mb-3">
+                <label>Status WBP</label>
+                <select
+                    id="status_wbp"
+                    class="form-control">
+                    <option value="AKTIF">AKTIF</option>
+                    <option value="PINDAH UPT">PINDAH UPT</option>
+                    <option value="BON">BON</option>
+                    <option value="SAKIT">SAKIT</option>
+                    <option value="PULANG">PULANG</option>
+                    <option value="MENINGGAL">MENINGGAL</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label>Status Kamar</label>
+                <select
+                    id="status_kamar"
+                    class="form-control">
+                    <option value="Terbuka">Terbuka</option>
+                    <option value="Tertutup">Tertutup</option>
+                </select>
+            </div>
+                <div class="text-end">
+                    <button
+                        class="btn btn-success"
+                        id="btnSimpanStatus">
+                        Simpan
+                    </button>
+                </div>
+            `);
             $('#status_wbp').val(status);
             $('#status_kamar').val(statusKamar);
         });
@@ -4026,44 +4026,44 @@
                 let tanggal = $(this).data('tanggal') || '';
                 let keterangan = $(this).data('keterangan') || '';
                 $('#keteranganBody').html(`
-                                                                                <input
-                                                                                    type="hidden"
-                                                                                    id="wbp_id"
-                                                                                    value="${id}">
-                                                                                <div class="mb-3">
-                                                                                    <label class="form-label">
-                                                                                        Nama WBP
-                                                                                    </label>
-                                                                                    <input
-                                                                                        type="text"
-                                                                                        class="form-control"
-                                                                                        value="${nama}"
-                                                                                        readonly>
-                                                                                </div>
-                                                                                <div class="mb-3">
-                                                                                    <label class="form-label">
-                                                                                        Tanggal
-                                                                                    </label>
-                                                                                    <input
-                                                                                    type="datetime-local"
-                                                                                    id="tanggal"
-                                                                                    class="form-control">
-                                                                                </div>
-                                                                                <div class="mb-3">
-                                                                                    <label class="form-label">
-                                                                                        Keterangan
-                                                                                    </label>
-                                                                                    <textarea
-                                                                                        id="keterangan"
-                                                                                        class="form-control"
-                                                                                        rows="5">${keterangan}</textarea>
-                                                                                </div>
-                                                                                <button
-                                                                                    id="btnSimpanKeterangan"
-                                                                                    class="btn btn-primary w-100">
-                                                                                    Simpan
-                                                                                </button>
-                                                                            `);
+                <input
+                    type="hidden"
+                    id="wbp_id"
+                    value="${id}">
+                <div class="mb-3">
+                    <label class="form-label">
+                        Nama WBP
+                    </label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        value="${nama}"
+                        readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">
+                        Tanggal
+                    </label>
+                    <input
+                    type="datetime-local"
+                    id="tanggal"
+                    class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">
+                        Keterangan
+                    </label>
+                    <textarea
+                        id="keterangan"
+                        class="form-control"
+                        rows="5">${keterangan}</textarea>
+                </div>
+                <button
+                    id="btnSimpanKeterangan"
+                    class="btn btn-primary w-100">
+                    Simpan
+                </button>
+            `);
                 $('#modalDetail').fadeOut(200, function() {
                     $('#modalEditKeterangan').fadeIn(200);
                 });
