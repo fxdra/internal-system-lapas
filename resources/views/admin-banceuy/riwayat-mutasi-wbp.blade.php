@@ -473,6 +473,12 @@
             @page {
                 size: A4 potrait, landscape;
                 margin: 5mm;
+
+                @bottom-right {
+                    content: "Halaman " counter(page) " dari " counter(pages);
+                    font-size: 8px;
+                    color: #000;
+                }
             }
 
             .print-summary-signature {
