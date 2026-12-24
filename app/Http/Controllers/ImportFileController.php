@@ -19,15 +19,12 @@ class ImportFileController extends Controller
             'import_mode' => 'required|in:append,update'
         ]);
 
+        $mode = $request->input('import_mode');
+
         $file = $request->file('file_excel');
 
-        $spreadsheet = IOFactory::load(
-            $file->getPathname()
-        );
-
-        $rows = $spreadsheet
-            ->getActiveSheet()
-            ->toArray();
+        $spreadsheet = IOFactory::load($file->getPathname());
+        $rows = $spreadsheet->getActiveSheet()->toArray();
 
         if (empty($rows)) {
             return response()->json([
@@ -45,8 +42,9 @@ class ImportFileController extends Controller
             ], 422);
         }
 
+        // Header yang wajib tersedia untuk semua mode.
         $requiredHeaders = [
-            'no_reg_instansi',
+            'no_induk',
             'nama',
             'negara',
             'agama',
@@ -63,16 +61,22 @@ class ImportFileController extends Controller
             'subsider_hari',
             'denda_subsider',
             'ekspirasi',
-            'status_wbp',
             'klasifikasi_wbp',
             'masa_1_3',
             'masa_1_2',
             'masa_2_3',
-            'total_bulan_remisi',
-            'total_hari_remisi',
             'foto_wbp',
-            'kamar_id',
         ];
+
+        // APPEND masih membutuhkan data operasional dan remisi.
+        if ($mode === 'append') {
+            $requiredHeaders = array_merge($requiredHeaders, [
+                'status_wbp',
+                'total_bulan_remisi',
+                'total_hari_remisi',
+                'kamar_id',
+            ]);
+        }
 
         $missingHeaders = array_values(array_filter(
             $requiredHeaders,
@@ -87,8 +91,6 @@ class ImportFileController extends Controller
             ], 422);
         }
 
-        $mode = $request->input('import_mode', 'append');
-
         $start = 1;
         $maxData = 2000;
 
@@ -97,63 +99,67 @@ class ImportFileController extends Controller
         $skipped = 0;
         $notFound = 0;
         $errors = [];
-
         $notFoundRows = [];
 
+        $excelNoInduks = [];
+        $noIndukCounts = [];
 
-        $excelNoRegs = [];
-
-        // Kumpulkan seluruh nomor registrasi dari file Excel.
-        // Termasuk baris yang nantinya gagal validasi.
-        for ($i = 1; $i < count($rows); $i++) {
-            $noReg = trim((string) $this->getColumnValue(
+        // Hitung kemunculan no_induk dalam file.
+        for ($i = $start; $i < count($rows) && $i < $start + $maxData; $i++) {
+            $noInduk = trim((string) $this->getColumnValue(
                 $rows[$i],
                 $headerMap,
-                'no_reg_instansi'
+                'no_induk'
             ));
 
-            if ($noReg !== '') {
-                $excelNoRegs[] = $noReg;
+            if ($noInduk !== '') {
+                $noIndukCounts[$noInduk] = ($noIndukCounts[$noInduk] ?? 0) + 1;
             }
         }
-
-        $excelNoRegs = array_unique($excelNoRegs);
 
         $processedRows = 0;
 
         try {
-            for ($i = 1; $i < count($rows); $i++) {
+            for ($i = $start; $i < count($rows); $i++) {
 
                 $row = $rows[$i];
 
-                // Lewati baris kosong
+                // Lewati baris kosong.
                 if (empty(array_filter($row, function ($value) {
                     return $value !== null && trim((string) $value) !== '';
                 }))) {
                     continue;
                 }
 
-                // Maksimal 2.000 baris data, termasuk yang invalid
                 if ($processedRows >= $maxData) {
                     break;
                 }
 
                 $processedRows++;
 
-                try {
-                    $noReg = trim((string) $this->getColumnValue(
-                        $row,
-                        $headerMap,
-                        'no_reg_instansi'
-                    ));
+                $noInduk = trim((string) $this->getColumnValue(
+                    $row,
+                    $headerMap,
+                    'no_induk'
+                ));
 
-                    // Setiap baris diproses dalam transaksi tersendiri.
+                if ($noInduk !== '') {
+                    $excelNoInduks[] = $noInduk;
+                }
+
+                // Tolak semua baris yang memiliki no_induk duplikat.
+                if ($noInduk !== '' && ($noIndukCounts[$noInduk] ?? 0) > 1) {
+                    $errors[] = [
+                        'row' => $i + 1,
+                        'error' => "No Induk duplikat dalam file Excel: {$noInduk}.",
+                    ];
+
+                    continue;
+                }
+
+                try {
                     $result = DB::transaction(function () use ($row, $mode, $headerMap) {
-                        return $this->importRow(
-                            $row,
-                            $mode,
-                            $headerMap
-                        );
+                        return $this->importRow($row, $mode, $headerMap);
                     });
 
                     switch ($result) {
@@ -174,7 +180,7 @@ class ImportFileController extends Controller
 
                             $notFoundRows[] = [
                                 'row' => $i + 1,
-                                'no_reg_instansi' => $noReg,
+                                'no_induk' => $noInduk,
                                 'nama' => trim((string) $this->getColumnValue(
                                     $row,
                                     $headerMap,
@@ -193,27 +199,24 @@ class ImportFileController extends Controller
                 }
             }
 
-            $excelNoRegs = array_unique($excelNoRegs);
+            $excelNoInduks = array_values(array_unique($excelNoInduks));
 
             $missing = collect();
 
             if ($mode === 'update') {
-
                 $missing = Wbp::select(
                     'id',
-                    'no_reg_instansi',
+                    'no_induk',
                     'nama',
                     'status_wbp'
                 )
-                    ->whereNotIn(
-                        'no_reg_instansi',
-                        $excelNoRegs
-                    )
+                    ->whereNotNull('no_induk')
+                    ->where('no_induk', '!=', '')
+                    ->whereNotIn('no_induk', $excelNoInduks)
                     ->orderBy('nama')
                     ->get();
             }
         } catch (\Throwable $e) {
-
             return response()->json([
                 'status'  => false,
                 'message' => 'Import gagal.',
@@ -222,11 +225,8 @@ class ImportFileController extends Controller
         }
 
         return response()->json([
-
             'status' => true,
-
             'message' => 'Import data WBP berhasil.',
-
             'mode' => strtoupper($mode),
 
             'inserted' => $inserted,
@@ -246,12 +246,11 @@ class ImportFileController extends Controller
             'missing' => $missing->map(function ($item) {
                 return [
                     'id' => $item->id,
-                    'no_reg_instansi' => $item->no_reg_instansi,
+                    'no_induk' => $item->no_induk,
                     'nama' => $item->nama,
                     'status_wbp' => $item->status_wbp,
                 ];
             })->values(),
-
         ]);
     }
 
@@ -274,13 +273,19 @@ class ImportFileController extends Controller
         };
 
         $column = function (string $header) use ($row, $headerMap, $val) {
+            if (!isset($headerMap[$header])) {
+                return null;
+            }
+
             return $val(
                 $this->getColumnValue($row, $headerMap, $header)
             );
         };
 
         Log::info('IMPORT WBP ROW', [
-            'row' => $row,
+            'mode' => $mode,
+            'no_induk' => $column('no_induk'),
+            'status' => 'processing',
         ]);
 
         // HELPER TANGGAL
@@ -320,10 +325,12 @@ class ImportFileController extends Controller
         };
 
         // IDENTITAS
+        $no_induk = $column('no_induk');
         $no_reg = $column('no_reg_instansi');
+        $asal_upt = $column('asal_upt');
 
-        if (!$no_reg) {
-            throw new \Exception('No Registrasi Instansi wajib diisi.');
+        if (!$no_induk) {
+            throw new \Exception('No Induk wajib diisi.');
         }
 
         $nama = $column('nama');
@@ -396,6 +403,82 @@ class ImportFileController extends Controller
             $column('ekspirasi')
         );
 
+        // KLASIFIKASI
+        $klasifikasi_wbp = $column('klasifikasi_wbp');
+
+        // MASA PIDANA
+        $masa_1_3 = $parseDate($column('masa_1_3'));
+        $masa_1_2 = $parseDate($column('masa_1_2'));
+        $masa_2_3 = $parseDate($column('masa_2_3'));
+
+        // FOTO WBP
+        $foto_wbp = $column('foto_wbp');
+
+        // UPDATE DATA WBP
+        if ($mode === 'update') {
+
+            if (!$no_induk) {
+                throw new \Exception('No Induk wajib diisi untuk Update Data WBP.');
+            }
+
+            $existing = Wbp::where('no_induk', $no_induk)->first();
+
+            if (!$existing) {
+                return 'not_found';
+            }
+
+            $updateData = [
+
+                // IDENTITAS
+                'no_reg_instansi' => $no_reg,
+                'asal_upt' => $asal_upt,
+                'nama' => $nama,
+                'negara' => $negara,
+                'agama' => $agama,
+                'jenis_kejahatan' => $jenis_kejahatan,
+
+                // DATA KLINIK
+                'tempat_lahir' => $tempat_lahir,
+                'tgl_lahir' => $tgl_lahir,
+                'nik' => $nik,
+                'tgl_masuk_lapas' => $tgl_masuk_lapas,
+
+                // PERKARA
+                'pasal' => $pasal,
+                'putusan' => $putusan,
+                'putusan_bulan' => $putusan_bulan,
+
+                // PIDANA TAMBAHAN / SUBSIDER
+                'subsider_bulan' => $subsider_bulan,
+                'subsider_tahun' => $subsider_tahun,
+                'subsider_hari' => $subsider_hari,
+                'denda_subsider' => $denda_subsider,
+
+                // EKSPIRASI
+                'ekspirasi' => $ekspirasi,
+
+                // KLASIFIKASI
+                'klasifikasi_wbp' => $klasifikasi_wbp,
+
+                // MASA PIDANA
+                'masa_1_3' => $masa_1_3,
+                'masa_1_2' => $masa_1_2,
+                'masa_2_3' => $masa_2_3,
+
+                // FOTO
+                'foto_wbp' => $foto_wbp,
+            ];
+
+            $existing->update($updateData);
+
+            Log::info('IMPORT WBP UPDATED', [
+                'no_induk' => $no_induk,
+                'wbp_id' => $existing->id,
+            ]);
+
+            return 'updated';
+        }
+
         // LOKASI DAN KAMAR
         $kamarIdValue = $column('kamar_id');
 
@@ -416,39 +499,16 @@ class ImportFileController extends Controller
             $statusKamarExcel
         );
 
-        $kamar = $kamarData['kamar'];
-
         $lokasi_blok = $kamarData['lokasi_blok'];
         $lokasi_sel = $kamarData['lokasi_sel'];
         $status_kamar = $kamarData['status_kamar'];
 
         // STATUS WBP
-        $status_wbp = $this->resolveInitialStatus(
-            $column('status_wbp')
-        );
-
-        $klasifikasi_wbp = $column('klasifikasi_wbp');
-
-        // MASA PIDANA
-        $masa_1_3 = $parseDate(
-            $column('masa_1_3')
-        );
-
-        $masa_1_2 = $parseDate(
-            $column('masa_1_2')
-        );
-
-        $masa_2_3 = $parseDate(
-            $column('masa_2_3')
-        );
+        $status_wbp = $this->resolveInitialStatus($column('status_wbp'));
 
         // REMISI
         $total_bulan_remisi = $column('total_bulan_remisi');
         $total_hari_remisi = $column('total_hari_remisi');
-
-        // FOTO WBP
-        $foto_wbp = $column('foto_wbp');
-
 
         // DATA YANG DIIMPORT
         // Digunakan untuk APPEND dan UPDATE
@@ -456,6 +516,9 @@ class ImportFileController extends Controller
         $masterData = [
 
             // IDENTITAS
+            'no_induk' => $no_induk,
+            'no_reg_instansi' => $no_reg,
+            'asal_upt' => $asal_upt,
             'nama' => $nama,
             'negara' => $negara,
             'agama' => $agama,
@@ -508,52 +571,26 @@ class ImportFileController extends Controller
         if ($mode === 'append') {
 
             $existing = Wbp::where(
-                'no_reg_instansi',
-                $no_reg
+                'no_induk',
+                $no_induk
             )->first();
 
             if ($existing) {
-                // Tetap lengkapi kode akses jika WBP aktif belum memilikinya.
                 app(HaloMinnaAccessCodeService::class)->ensureForWbp($existing);
 
                 return 'skipped';
             }
 
-            $wbp = Wbp::create(
-                array_merge(
-                    [
-                        'no_reg_instansi' => $no_reg,
-                    ],
-                    $masterData
-                )
-            );
+            $wbp = Wbp::create($masterData);
 
             app(HaloMinnaAccessCodeService::class)->ensureForWbp($wbp);
 
+            Log::info('IMPORT WBP INSERTED', [
+                'no_induk' => $no_induk,
+                'wbp_id' => $wbp->id,
+            ]);
+
             return 'inserted';
-        }
-
-        // UPDATE
-        if ($mode === 'update') {
-
-            $existing = Wbp::where(
-                'no_reg_instansi',
-                $no_reg
-            )->first();
-
-            if (!$existing) {
-                return 'not_found';
-            }
-
-            $existing->update(
-                $masterData
-            );
-
-            $existing->refresh();
-
-            app(HaloMinnaAccessCodeService::class)->ensureForWbp($existing);
-
-            return 'updated';
         }
 
         // MODE IMPORT TIDAK VALID
@@ -578,29 +615,9 @@ class ImportFileController extends Controller
             trim((string) $kamar->kode_blok)
         );
 
-        $nomorKamar = null;
+        $isBlokB = $kodeBlok === 'B';
 
-        if ($kodeBlok === 'B') {
-            if (!preg_match(
-                '/^KAMAR\s+(\d+)$/i',
-                trim((string) $kamar->lokasi_sel),
-                $matches
-            )) {
-                throw new \Exception(
-                    "Format lokasi sel kamar Blok B tidak valid. ID kamar: {$kamarId}"
-                );
-            }
-
-            $nomorKamar = (int) $matches[1];
-        }
-
-        $isBlokBKamar1Sampai12 =
-            $kodeBlok === 'B' &&
-            $nomorKamar !== null &&
-            $nomorKamar >= 1 &&
-            $nomorKamar <= 12;
-
-        $statusKamar = $isBlokBKamar1Sampai12
+        $statusKamar = $isBlokB
             ? 'Tertutup'
             : ($statusKamarExcel ?: 'Terbuka');
 
@@ -629,15 +646,12 @@ class ImportFileController extends Controller
             'import_mode' => 'required|in:append,update'
         ]);
 
+        $mode = $request->input('import_mode');
+
         $file = $request->file('file_excel');
 
-        $spreadsheet = IOFactory::load(
-            $file->getPathname()
-        );
-
-        $rows = $spreadsheet
-            ->getActiveSheet()
-            ->toArray();
+        $spreadsheet = IOFactory::load($file->getPathname());
+        $rows = $spreadsheet->getActiveSheet()->toArray();
 
         if (empty($rows)) {
             return response()->json([
@@ -646,7 +660,6 @@ class ImportFileController extends Controller
             ], 422);
         }
 
-        // HEADER
         try {
             $headerMap = $this->buildHeaderMap($rows[0]);
         } catch (\Throwable $e) {
@@ -658,7 +671,7 @@ class ImportFileController extends Controller
 
         // HEADER WAJIB
         $requiredHeaders = [
-            'no_reg_instansi',
+            'no_induk',
             'nama',
             'negara',
             'agama',
@@ -675,24 +688,27 @@ class ImportFileController extends Controller
             'subsider_hari',
             'denda_subsider',
             'ekspirasi',
-            'status_wbp',
             'klasifikasi_wbp',
             'masa_1_3',
             'masa_1_2',
             'masa_2_3',
-            'total_bulan_remisi',
-            'total_hari_remisi',
             'foto_wbp',
-            'kamar_id',
         ];
 
-        $missingHeaders = [];
-
-        foreach ($requiredHeaders as $header) {
-            if (!isset($headerMap[$header])) {
-                $missingHeaders[] = $header;
-            }
+        // APPEND masih membutuhkan data kamar dan remisi.
+        if ($mode === 'append') {
+            $requiredHeaders = array_merge($requiredHeaders, [
+                'status_wbp',
+                'total_bulan_remisi',
+                'total_hari_remisi',
+                'kamar_id',
+            ]);
         }
+
+        $missingHeaders = array_values(array_filter(
+            $requiredHeaders,
+            fn($header) => !isset($headerMap[$header])
+        ));
 
         if (!empty($missingHeaders)) {
             return response()->json([
@@ -702,8 +718,6 @@ class ImportFileController extends Controller
             ], 422);
         }
 
-        $mode = $request->input('import_mode');
-
         // HELPER NILAI
         $val = function ($value) {
             if ($value === null) {
@@ -712,36 +726,51 @@ class ImportFileController extends Controller
 
             $value = trim((string) $value);
 
-            if (
-                $value === '' ||
-                strtolower($value) === 'null'
-            ) {
+            if ($value === '' || strtolower($value) === 'null') {
                 return null;
             }
 
             return $value;
         };
 
-        // COUNTER
-        $start = 1;
+        // HITUNG DUPLIKASI NO INDUK
+        $noIndukCounts = [];
 
-        $total    = 0;
-        $insert   = 0;
-        $update   = 0;
-        $skip     = 0;
+        for ($i = 1; $i < count($rows); $i++) {
+            $row = $rows[$i];
+
+            if (empty(array_filter($row, function ($value) {
+                return $value !== null && trim((string) $value) !== '';
+            }))) {
+                continue;
+            }
+
+            $noInduk = $val(
+                $this->getColumnValue($row, $headerMap, 'no_induk')
+            );
+
+            if ($noInduk !== null) {
+                $noIndukCounts[$noInduk] = ($noIndukCounts[$noInduk] ?? 0) + 1;
+            }
+        }
+
+        // COUNTER
+        $total = 0;
+        $insert = 0;
+        $update = 0;
+        $skip = 0;
         $notFound = 0;
-        $invalid  = 0;
+        $invalid = 0;
 
         $notFoundRows = [];
         $invalidRows = [];
 
         // PROSES PREVIEW
-        for ($i = $start; $i < count($rows); $i++) {
+        for ($i = 1; $i < count($rows); $i++) {
 
             $row = $rows[$i];
             $rowNumber = $i + 1;
 
-            // Lewati baris yang benar-benar kosong
             if (empty(array_filter($row, function ($value) {
                 return $value !== null && trim((string) $value) !== '';
             }))) {
@@ -750,65 +779,72 @@ class ImportFileController extends Controller
 
             $total++;
 
-            $noReg = $val(
-                $row[$headerMap['no_reg_instansi']] ?? null
+            $noInduk = $val(
+                $this->getColumnValue($row, $headerMap, 'no_induk')
             );
 
-            $nama = isset($headerMap['nama'])
-                ? $val($row[$headerMap['nama']] ?? null)
-                : null;
+            $nama = $val(
+                $this->getColumnValue($row, $headerMap, 'nama')
+            );
+
+            $kamarIdValue = null;
 
             try {
 
-                // VALIDASI NOMOR REGISTRASI
-                if (!$noReg) {
+                // VALIDASI NO INDUK
+                if (!$noInduk) {
+                    throw new \Exception('No Induk wajib diisi.');
+                }
+
+                // VALIDASI NAMA
+                if (!$nama) {
+                    throw new \Exception('Nama WBP wajib diisi.');
+                }
+
+                // VALIDASI DUPLIKASI
+                if (($noIndukCounts[$noInduk] ?? 0) > 1) {
                     throw new \Exception(
-                        'No Registrasi Instansi wajib diisi.'
+                        "No Induk duplikat dalam file Excel: {$noInduk}."
                     );
                 }
 
-                // VALIDASI KAMAR_ID
-                $kamarIdValue = $val(
-                    $row[$headerMap['kamar_id']] ?? null
-                );
+                // VALIDASI KAMAR HANYA UNTUK APPEND
+                if ($mode === 'append') {
 
-                if (!$kamarIdValue) {
-                    throw new \Exception(
-                        'kamar_id wajib diisi.'
+                    $kamarIdValue = $val(
+                        $this->getColumnValue($row, $headerMap, 'kamar_id')
+                    );
+
+                    if (!$kamarIdValue) {
+                        throw new \Exception('kamar_id wajib diisi.');
+                    }
+
+                    if (
+                        !is_numeric($kamarIdValue) ||
+                        (float) $kamarIdValue <= 0 ||
+                        (float) $kamarIdValue != (int) $kamarIdValue
+                    ) {
+                        throw new \Exception(
+                            "kamar_id harus berupa angka bulat yang valid. Nilai: {$kamarIdValue}"
+                        );
+                    }
+
+                    $statusKamarExcel = isset($headerMap['status_kamar'])
+                        ? $val($this->getColumnValue(
+                            $row,
+                            $headerMap,
+                            'status_kamar'
+                        ))
+                        : null;
+
+                    $this->resolveKamarData(
+                        (int) $kamarIdValue,
+                        $statusKamarExcel
                     );
                 }
 
-                if (
-                    !is_numeric($kamarIdValue) ||
-                    (float) $kamarIdValue <= 0 ||
-                    (float) $kamarIdValue != (int) $kamarIdValue
-                ) {
-                    throw new \Exception(
-                        "kamar_id harus berupa angka bulat yang valid. Nilai: {$kamarIdValue}"
-                    );
-                }
-
-                $kamarId = (int) $kamarIdValue;
-
-                // VALIDASI KAMAR DAN STATUS KAMAR
-                $statusKamarExcel = isset($headerMap['status_kamar'])
-                    ? $val($this->getColumnValue(
-                        $row,
-                        $headerMap,
-                        'status_kamar'
-                    ))
-                    : null;
-
-                $this->resolveKamarData(
-                    $kamarId,
-                    $statusKamarExcel
-                );
-
-                // CEK KEBERADAAN WBP
-                $exists = Wbp::where(
-                    'no_reg_instansi',
-                    $noReg
-                )->exists();
+                // CEK KEBERADAAN BERDASARKAN NO INDUK
+                $exists = Wbp::where('no_induk', $noInduk)->exists();
 
                 if ($mode === 'append') {
 
@@ -826,7 +862,7 @@ class ImportFileController extends Controller
 
                         $notFoundRows[] = [
                             'row' => $rowNumber,
-                            'no_reg_instansi' => $noReg,
+                            'no_induk' => $noInduk,
                             'nama' => $nama,
                         ];
                     }
@@ -837,16 +873,15 @@ class ImportFileController extends Controller
 
                 $invalidRows[] = [
                     'row' => $rowNumber,
-                    'no_reg_instansi' => $noReg,
+                    'no_induk' => $noInduk,
                     'nama' => $nama,
-                    'kamar_id' => $row[$headerMap['kamar_id']] ?? null,
+                    'kamar_id' => $kamarIdValue,
                     'error' => $e->getMessage(),
                 ];
             }
         }
 
         return response()->json([
-
             'status' => true,
             'mode' => strtoupper($mode),
 
@@ -861,7 +896,6 @@ class ImportFileController extends Controller
 
             'not_found_rows' => $notFoundRows,
             'invalid_rows' => $invalidRows,
-
         ]);
     }
 

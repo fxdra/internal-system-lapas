@@ -2644,12 +2644,44 @@
                                     <strong>Perbarui Data WBP</strong>
                                     <br>
                                     <small class="text-muted">
-                                        Memperbarui data WBP berdasarkan No Registrasi Instansi.
-                                        Gunakan jika ingin memperbarui data Remisi.
+                                        Memperbarui data WBP berdasarkan No Induk tanpa mengubah
+                                        data kamar, status operasional, dan remisi.
                                     </small>
                                 </label>
                             </div>
                         </div>
+
+                        {{-- INFORMASI MODE IMPORT --}}
+                        <div id="appendInfo" class="alert alert-info text-start mt-3 mb-3">
+                            <div class="fw-bold mb-2">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Ketentuan Tambah Data (APPEND)
+                            </div>
+                            <ul class="mb-0 ps-3 small">
+                                <li><strong>no_induk</strong> wajib diisi dan digunakan sebagai identitas pencocokan WBP.</li>
+                                <li><strong>kamar_id</strong> wajib diisi menggunakan ID kamar dari database.</li>
+                                <li>Sistem otomatis menentukan <strong>lokasi_blok</strong> dan <strong>lokasi_sel</strong> berdasarkan kamar_id.</li>
+                                <li>Seluruh kamar Blok B otomatis memiliki status kamar <strong>Tertutup</strong> karena merupakan Sel Maksimum.</li>
+                                <li>Untuk blok lainnya, status kamar mengikuti Excel. Jika kosong, sistem menetapkan <strong>Terbuka</strong>.</li>
+                                <li>Status WBP dan data remisi mengikuti data Excel.</li>
+                            </ul>
+                        </div>
+
+                        <div id="updateInfo" class="alert alert-warning text-start mt-3 mb-3" style="display:none;">
+                            <div class="fw-bold mb-2">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                Ketentuan Perbarui Data WBP (UPDATE)
+                            </div>
+                            <ul class="mb-0 ps-3 small">
+                                <li><strong>no_induk</strong> wajib diisi dan digunakan untuk mencari WBP di database.</li>
+                                <li>Data identitas, data klinik, perkara, pidana, ekspirasi, klasifikasi, masa pidana, dan foto akan diperbarui.</li>
+                                <li>Data kamar (<strong>kamar_id, lokasi_blok, lokasi_sel, status_kamar</strong>) tidak akan diubah.</li>
+                                <li>Status operasional WBP (<strong>status_wbp</strong>) tidak akan diubah.</li>
+                                <li>Data remisi (<strong>total_bulan_remisi dan total_hari_remisi</strong>) tidak akan diubah.</li>
+                                <li>WBP yang tidak ditemukan berdasarkan no_induk akan masuk laporan tidak ditemukan.</li>
+                            </ul>
+                        </div>
+
                         {{-- FILE --}}
                         <input id="fileExcel" type="file" name="file_excel" class="form-control" accept=".xls,.xlsx"
                             required>
@@ -2682,7 +2714,7 @@
                                     <td class="text-warning fw-bold" id="previewSkip">0</td>
                                 </tr>
                                 <tr>
-                                    <th>No. Reg. Tidak Ditemukan</th>
+                                    <th>No Induk Tidak Ditemukan</th>
                                     <td class="text-danger fw-bold" id="previewNotFound">0</td>
                                 </tr>
                                 <tr>
@@ -2694,8 +2726,8 @@
                     </div>
                     {{-- HASIL DETAIL IMPORT --}}
                     <div id="importDetailResult" class="card border-warning mt-4 shadow-sm" style="display:none;">
-                        <div class="card-header bg-warning fw-bold">
-                            ⚠️ DATA TIDAK DITEMUKAN
+                        <div class="alert alert-warning fw-bold mb-0" role="alert">
+                            DATA TIDAK DITEMUKAN
                         </div>
                         <div class="card-body">
                             <div class="text-secondary mb-3">
@@ -2707,7 +2739,7 @@
                                     <thead class="table-light">
                                         <tr>
                                             <th width="15%">Baris Excel</th>
-                                            <th width="30%">No Registrasi</th>
+                                            <th width="30%">No Induk</th>
                                             <th>Nama WBP</th>
                                         </tr>
                                     </thead>
@@ -2721,10 +2753,11 @@
             </div>
             <div class="d-grid gap-2 mt-4">
                 <button type="button" id="btnPreviewImport" class="btn btn-primary">
-                    👁 Preview Import
+                    Preview Import
                 </button>
-                <button type="button" id="btnImportNow" class="btn btn-success" style="display:none;">
-                    🚀 Import Sekarang
+
+                <button type="button" id="btnImportNow" class="btn btn-success d-none">
+                    Import Sekarang
                 </button>
             </div>
         </div>
@@ -2883,7 +2916,7 @@
                             <input type="text" name="denda_subsider" id="tambah_denda_subsider" class="form-control"
                                 inputmode="numeric" autocomplete="off" placeholder="Contoh: 1.000.000">
                         </div>
-                        <!-- ================= MASA & REMISI ================= -->
+                        <!-- ================= MASA PIDANA & REMISI ================= -->
                         <div class="col-12">
                             <hr class="my-3">
                             <h6 class="fw-bold mb-1">
@@ -3155,29 +3188,29 @@
                             <div class="position-absolute top-0 end-0 m-2 d-flex flex-column align-items-end gap-1">
                                 ${auditBadge}
                             </div>
-                            <div class="wbp-card-photo">
-                                ${foto}
-                            </div>
+                                <div class="wbp-card-photo">
+                                    ${foto}
+                                </div>
                             <div class="wbp-card-content">
                                 <div class="nama-col">
                                     ${w.nama ?? '-'}
                                 </div>
-                                <div class="sub-info fw-bold">
-                                    BLOK ${w.kamar?.kode_blok ?? '-'} -
-                                    <span>${w.kamar?.lokasi_sel ?? '-'}</span>
-                                </div>
+                                    <div class="sub-info fw-bold">
+                                        BLOK ${w.kamar?.kode_blok ?? '-'} -
+                                        <span>${w.kamar?.lokasi_sel ?? '-'}</span>
+                                    </div>
                                 ${statusBadge}
                                 <div class="d-flex gap-2 action-buttons">
                                     ${
                                         fullAccess
                                             ? `
-                                                                                                                                                                <button class="action-btn btn-detail" data-id="${w.id}">
-                                                                                                                                                                    Detail
-                                                                                                                                                                </button>
-                                                                                                                                                                <button class="action-btn btn-delete" data-id="${w.id}">
-                                                                                                                                                                    Hapus
-                                                                                                                                                                </button>
-                                                                                                                                                            `
+                                            <button class="action-btn btn-detail" data-id="${w.id}">
+                                                Detail
+                                            </button>
+                                            <button class="action-btn btn-delete" data-id="${w.id}">
+                                                Hapus
+                                            </button>
+                                        `
                                         : ''
                                     }
                                 </div>
@@ -3383,30 +3416,30 @@
                             '<span class="badge bg-secondary">Belum diverifikasi</span>';
 
                         kartuIsolasi = `
-                                <div class="mt-3 p-3 border rounded-3"
-                                    style="background:rgba(13,110,253,.04);">
-                                    <div class="d-flex align-items-center gap-2 mb-2">
-                                        <i class="fas fa-shield-alt text-primary"></i>
-                                        <strong>Sel Maksimum</strong>
-                                        <span class="ms-auto">${statusMasaTunggu}</span>
-                                    </div>
-
-                                    <div class="d-flex justify-content-between gap-3 small mb-1">
-                                        <span class="text-muted">Masuk isolasi</span>
-                                        <span class="text-end">${tanggalMasuk}</span>
-                                    </div>
-
-                                    <div class="d-flex justify-content-between gap-3 small mb-2">
-                                        <span class="text-muted">Batas 14 hari</span>
-                                        <span class="text-end">${batas14Hari}</span>
-                                    </div>
-
-                                    <div class="d-flex justify-content-between gap-3 small">
-                                        <span class="text-muted">Verifikasi petugas</span>
-                                        <span>${statusVerifikasi}</span>
-                                    </div>
+                            <div class="mt-3 p-3 border rounded-3"
+                                style="background:rgba(13,110,253,.04);">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <i class="fas fa-shield-alt text-primary"></i>
+                                    <strong>Sel Maksimum</strong>
+                                    <span class="ms-auto">${statusMasaTunggu}</span>
                                 </div>
-                            `;
+
+                                <div class="d-flex justify-content-between gap-3 small mb-1">
+                                    <span class="text-muted">Masuk isolasi</span>
+                                    <span class="text-end">${tanggalMasuk}</span>
+                                </div>
+
+                                <div class="d-flex justify-content-between gap-3 small mb-2">
+                                    <span class="text-muted">Batas 14 hari</span>
+                                    <span class="text-end">${batas14Hari}</span>
+                                </div>
+
+                                <div class="d-flex justify-content-between gap-3 small">
+                                    <span class="text-muted">Verifikasi petugas</span>
+                                    <span>${statusVerifikasi}</span>
+                                </div>
+                            </div>
+                        `;
                     }
                 }
 
@@ -3487,31 +3520,31 @@
                             </div>
                         </div>
                         ${keterangan && keterangan.trim() !== '' ? `
-                                                                <div class="mt-3" id="detailKeteranganSection">
-                                                                    <label class="fw-bold mb-2 d-block">
-                                                                        Tanggal Keterangan
-                                                                    </label>
-                                                                    <div class="border rounded p-2 bg-light">
-                                                                        ${tanggal && tanggal.trim() !== '' ? tanggal : '-'}
-                                                                    </div>
+                            <div class="mt-3" id="detailKeteranganSection">
+                                <label class="fw-bold mb-2 d-block">
+                                    Tanggal Keterangan
+                                </label>
+                                <div class="border rounded p-2 bg-light">
+                                    ${tanggal && tanggal.trim() !== '' ? tanggal : '-'}
+                                </div>
 
-                                                                    <label class="fw-bold mb-2 mt-3 d-block">
-                                                                        Keterangan
-                                                                    </label>
-                                                                    <div class="detail-keterangan-box"
-                                                                        style="
-                                                                            min-height:80px;
-                                                                            border-radius:12px;
-                                                                            padding:16px;
-                                                                            white-space:pre-wrap;
-                                                                            word-break:break-word;
-                                                                            overflow-wrap:break-word;
-                                                                            font-size:15px;
-                                                                            line-height:1.7;
-                                                                            text-align:left;
-                                                                        ">${keterangan}</div>
-                                                                </div>
-                                                            ` : ''}
+                                <label class="fw-bold mb-2 mt-3 d-block">
+                                    Keterangan
+                                </label>
+                                <div class="detail-keterangan-box"
+                                    style="
+                                        min-height:80px;
+                                        border-radius:12px;
+                                        padding:16px;
+                                        white-space:pre-wrap;
+                                        word-break:break-word;
+                                        overflow-wrap:break-word;
+                                        font-size:15px;
+                                        line-height:1.7;
+                                        text-align:left;
+                                    ">${keterangan}</div>
+                                        </div>
+                                    ` : ''}
                         <div class="mt-4 text-end d-flex gap-2 justify-content-end">
                             <button
                                 class="btn btn-primary btn-edit-wbp"
@@ -4162,6 +4195,7 @@
             }
         });
     </script>
+
     <script>
         $(function() {
             // ================= SEARCH =================
@@ -4187,6 +4221,7 @@
             $('#btnImportExcel').on('click', function() {
                 $('#importExcelModal').addClass('active');
             });
+
             // ================= CLOSE IMPORT =================
             $(document).on('click', '#importExcelModal .jq-close', function() {
                 $('#importExcelModal').removeClass('active');
@@ -4199,6 +4234,7 @@
             });
         });
     </script>
+
     <!--Delete wbp script-->
     <script>
         $(function() {
@@ -4284,6 +4320,7 @@
             });
         });
     </script>
+
     <!--Tambah wbp script-->
     <script>
         $(function() {
@@ -4300,6 +4337,7 @@
             });
         });
     </script>
+
     <!-- VALIDASI FORM TAMBAH WBP -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -4532,14 +4570,34 @@
             });
         });
     </script>
+
     <!--Route Import-->
     <script>
         const previewImportUrl = "{{ route('wbp.import.preview') }}";
         const importUrl = "{{ route('wbp.import') }}";
     </script>
+
     {{-- ================= JS IMPORT ================= --}}
     <script>
         $(function() {
+            // ================= INFORMASI MODE IMPORT =================
+            function updateImportModeInfo() {
+                const mode = $('input[name="import_mode"]:checked').val();
+
+                if (mode === 'append') {
+                    $('#appendInfo').show();
+                    $('#updateInfo').hide();
+                } else {
+                    $('#appendInfo').hide();
+                    $('#updateInfo').show();
+                }
+            }
+            updateImportModeInfo();
+
+            // Perbarui informasi ketika mode berubah
+            $('input[name="import_mode"]').on('change', function() {
+                updateImportModeInfo();
+            });
             // ================= OPEN IMPORT MODAL =================
             $('#btnImportExcel').on('click', function() {
                 resetImportModal();
@@ -4647,7 +4705,7 @@
                                         ${item.row}
                                     </td>
                                     <td>
-                                        ${item.no_reg_instansi}
+                                        ${item.no_induk}
                                     </td>
                                     <td>
                                         ${item.nama}
@@ -4689,10 +4747,12 @@
             // ================= HELPER =================
             function resetImportModal() {
                 $('#importWbpForm')[0].reset();
+
                 $('#previewResult').hide();
                 $('#importDetailResult').hide();
                 $('#notFoundRowsBody').empty();
                 $('#btnImportNow').hide();
+
                 $('#previewMode').text('-');
                 $('#previewTotal').text('0');
                 $('#previewInsert').text('0');
@@ -4700,6 +4760,9 @@
                 $('#previewSkip').text('0');
                 $('#previewNotFound').text('0');
                 $('#previewInvalid').text('0');
+
+                updateImportModeInfo();
+
                 $('#importExcelModal').removeClass('active');
             }
         });
