@@ -184,6 +184,36 @@ Route::middleware('admin')->group(function () {
         Route::post('/admin-banceuy/kamar/update-status', [KamarController::class, 'updateStatusKamar']);
         Route::post('/admin-banceuy/kamar/upload-pdf', [KamarController::class, 'uploadPdf']);
 
+        //Maintenance
+        Route::get('/admin-banceuy/maintenance/{feature}', function (string $feature) {
+            $features = [
+                'data-komandan-jaga' => 'Data Komandan Jaga',
+                'kegiatan-komandan-jaga' => 'Kegiatan Komandan Jaga',
+                'laporan-komandan-jaga' => 'Laporan Komandan Jaga',
+
+                // Manajemen Klinik
+                'klinik-pemeriksaan' => 'Pemeriksaan',
+                'klinik-diagnosis' => 'Diagnosis',
+                'klinik-therapy' => 'Therapy',
+                'klinik-laporan' => 'Laporan Klinik',
+                ];
+
+            abort_unless(array_key_exists($feature, $features), 404);
+
+            return response()->view('maintenance.cover', [
+                'pageTitle' => $features[$feature],
+                'statusLabel' => 'Segera Hadir',
+                'heading' => 'Fitur Sedang Disiapkan',
+                'subheading' => $features[$feature],
+                'message' => 'Modul ini sedang dalam tahap pengembangan.',
+                'backUrl' => url('/admin-banceuy'),
+                'backLabel' => 'Kembali ke Dashboard',
+            ]);
+        })
+            ->where('feature', '[A-Za-z0-9_-]+')
+            ->middleware('role:superadmin,admin,kplp,ka_kplp')
+            ->name('admin.maintenance');
+
         //Komandan Jaga
         Route::get('/komandan-jaga/filter', [KomjaController::class, 'filter'])->name('komandan-jaga.filter');
         Route::get('/admin-banceuy/komandan-jaga', [KomjaController::class, 'index'])->name('komandan-jaga.index');

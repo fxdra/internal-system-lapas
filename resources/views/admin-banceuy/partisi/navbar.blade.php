@@ -136,6 +136,7 @@
                     </li>
                 @endif
 
+
                 {{-- MANAJEMEN PETUGAS --}}
                 @if ($permissions['fullAccess'])
                     <li class="nxl-item nxl-hasmenu">
@@ -171,7 +172,8 @@
                             </li>
 
                             <li class="nxl-item">
-                                <a class="nxl-link" href="#">
+                                <a class="nxl-link"
+                                    href="{{ route('admin.maintenance', ['feature' => 'data-komandan-jaga']) }}">
                                     Data Komandan Jaga
                                 </a>
                             </li>
@@ -183,13 +185,15 @@
                             </li>
 
                             <li class="nxl-item">
-                                <a class="nxl-link" href="/admin-banceuy/kegiatan-komja">
+                                <a class="nxl-link"
+                                    href="{{ route('admin.maintenance', ['feature' => 'kegiatan-komandan-jaga']) }}">
                                     Kegiatan Komandan Jaga
                                 </a>
                             </li>
 
                             <li class="nxl-item">
-                                <a class="nxl-link" href="/admin-banceuy/laporan-komja">
+                                <a class="nxl-link"
+                                    href="{{ route('admin.maintenance', ['feature' => 'laporan-komandan-jaga']) }}">
                                     Laporan Komandan Jaga
                                 </a>
                             </li>
@@ -198,6 +202,7 @@
 
                     </li>
                 @endif
+
 
 
                 {{-- ============================================================
@@ -521,35 +526,31 @@
                             </li>
 
                             <li class="nxl-item">
-
-                                <a class="nxl-link" href="/admin-banceuy/klinik/pemeriksaan">
+                                <a class="nxl-link"
+                                    href="{{ route('admin.maintenance', ['feature' => 'klinik-pemeriksaan']) }}">
                                     Pemeriksaan
                                 </a>
-
                             </li>
 
                             <li class="nxl-item">
-
-                                <a class="nxl-link" href="/admin-banceuy/klinik/diagnosis">
+                                <a class="nxl-link"
+                                    href="{{ route('admin.maintenance', ['feature' => 'klinik-diagnosis']) }}">
                                     Diagnosis
                                 </a>
-
                             </li>
 
                             <li class="nxl-item">
-
-                                <a class="nxl-link" href="/admin-banceuy/klinik/therapy">
+                                <a class="nxl-link"
+                                    href="{{ route('admin.maintenance', ['feature' => 'klinik-therapy']) }}">
                                     Therapy
                                 </a>
-
                             </li>
 
                             <li class="nxl-item">
-
-                                <a class="nxl-link" href="/admin-banceuy/klinik/laporan">
+                                <a class="nxl-link"
+                                    href="{{ route('admin.maintenance', ['feature' => 'klinik-laporan']) }}">
                                     Laporan Klinik
                                 </a>
-
                             </li>
 
                         </ul>
