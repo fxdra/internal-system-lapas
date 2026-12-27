@@ -1,5 +1,21 @@
 <!DOCTYPE html>
 <html lang="id">
+
+<script>
+    (function() {
+        try {
+            const theme = localStorage.getItem('app-skin-dark');
+
+            document.documentElement.classList.toggle(
+                'app-skin-dark',
+                theme === 'app-skin-dark'
+            );
+        } catch (error) {
+            // Gunakan tema default jika localStorage tidak tersedia.
+        }
+    })();
+</script>
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -48,6 +64,12 @@
             gap: 9px;
         }
 
+        /* Maintenance - Dark Theme */
+        html.app-skin-dark .maintenance-status {
+            background: rgba(13, 110, 253, .16);
+            color: #6ea8fe;
+        }
+
         @media (max-width: 991.98px) {
             .auth-cover-content-inner {
                 display: none !important;
@@ -74,11 +96,8 @@
         <div class="auth-cover-content-inner">
             <div class="auth-cover-content-wrapper">
                 <div class="auth-img">
-                    <img
-                        src="{{ asset('assets/images/auth/auth-cover-maintenance-bg.svg') }}"
-                        alt="Ilustrasi pemeliharaan sistem"
-                        class="img-fluid"
-                    >
+                    <img src="{{ asset('assets/images/auth/auth-cover-maintenance-bg.svg') }}"
+                        alt="Ilustrasi pemeliharaan sistem" class="img-fluid">
                 </div>
             </div>
         </div>
@@ -88,11 +107,8 @@
                 <div class="auth-cover-card p-sm-5">
 
                     <div class="wd-50 mb-5">
-                        <img
-                            src="{{ asset('assets/images/logo-abbr.png') }}"
-                            alt="Logo Lapas Banceuy"
-                            class="img-fluid"
-                        >
+                        <img src="{{ asset('assets/images/logo-abbr.png') }}" alt="Logo Lapas Banceuy"
+                            class="img-fluid">
                     </div>
 
                     <span class="maintenance-status">
@@ -114,10 +130,8 @@
                     </p>
 
                     <div class="mt-5">
-                        <a
-                            href="{{ $backUrl ?? url('/admin-banceuy') }}"
-                            class="btn btn-lg btn-primary w-100 maintenance-action"
-                        >
+                        <a href="{{ $backUrl ?? url('/admin-banceuy') }}"
+                            class="btn btn-lg btn-primary w-100 maintenance-action">
                             <i class="feather-arrow-left"></i>
                             {{ $backLabel ?? 'Kembali ke Dashboard' }}
                         </a>
@@ -132,4 +146,5 @@
         </div>
     </main>
 </body>
+
 </html>
