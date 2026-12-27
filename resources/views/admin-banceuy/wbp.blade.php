@@ -2658,11 +2658,16 @@
                                 Ketentuan Tambah Data (APPEND)
                             </div>
                             <ul class="mb-0 ps-3 small">
-                                <li><strong>no_induk</strong> wajib diisi dan digunakan sebagai identitas pencocokan WBP.</li>
+                                <li><strong>no_induk</strong> wajib diisi dan digunakan sebagai identitas pencocokan WBP.
+                                </li>
                                 <li><strong>kamar_id</strong> wajib diisi menggunakan ID kamar dari database.</li>
-                                <li>Sistem otomatis menentukan <strong>lokasi_blok</strong> dan <strong>lokasi_sel</strong> berdasarkan kamar_id.</li>
-                                <li>Seluruh kamar Blok B otomatis memiliki status kamar <strong>Tertutup</strong> karena merupakan Sel Maksimum.</li>
-                                <li>Untuk blok lainnya, status kamar mengikuti Excel. Jika kosong, sistem menetapkan <strong>Terbuka</strong>.</li>
+                                <li>Sistem otomatis menentukan <strong>lokasi_blok</strong> dan <strong>lokasi_sel</strong>
+                                    berdasarkan kamar_id.</li>
+                                <li>Seluruh kamar Blok B otomatis memiliki status kamar <strong>Tertutup</strong> karena
+                                    merupakan Sel Maksimum.</li>
+                                <li>Untuk blok lainnya, status kamar mengikuti Excel. Jika kosong, sistem menetapkan
+                                    <strong>Terbuka</strong>.
+                                </li>
                                 <li>Status WBP dan data remisi mengikuti data Excel.</li>
                             </ul>
                         </div>
@@ -2674,10 +2679,13 @@
                             </div>
                             <ul class="mb-0 ps-3 small">
                                 <li><strong>no_induk</strong> wajib diisi dan digunakan untuk mencari WBP di database.</li>
-                                <li>Data identitas, data klinik, perkara, pidana, ekspirasi, klasifikasi, masa pidana, dan foto akan diperbarui.</li>
-                                <li>Data kamar (<strong>kamar_id, lokasi_blok, lokasi_sel, status_kamar</strong>) tidak akan diubah.</li>
+                                <li>Data identitas, data klinik, perkara, pidana, ekspirasi, klasifikasi, masa pidana, dan
+                                    foto akan diperbarui.</li>
+                                <li>Data kamar (<strong>kamar_id, lokasi_blok, lokasi_sel, status_kamar</strong>) tidak akan
+                                    diubah.</li>
                                 <li>Status operasional WBP (<strong>status_wbp</strong>) tidak akan diubah.</li>
-                                <li>Data remisi (<strong>total_bulan_remisi dan total_hari_remisi</strong>) tidak akan diubah.</li>
+                                <li>Data remisi (<strong>total_bulan_remisi dan total_hari_remisi</strong>) tidak akan
+                                    diubah.</li>
                                 <li>WBP yang tidak ditemukan berdasarkan no_induk akan masuk laporan tidak ditemukan.</li>
                             </ul>
                         </div>
@@ -3204,13 +3212,13 @@
                                     ${
                                         fullAccess
                                             ? `
-                                            <button class="action-btn btn-detail" data-id="${w.id}">
-                                                Detail
-                                            </button>
-                                            <button class="action-btn btn-delete" data-id="${w.id}">
-                                                Hapus
-                                            </button>
-                                        `
+                                                            <button class="action-btn btn-detail" data-id="${w.id}">
+                                                                Detail
+                                                            </button>
+                                                            <button class="action-btn btn-delete" data-id="${w.id}">
+                                                                Hapus
+                                                            </button>
+                                                        `
                                         : ''
                                     }
                                 </div>
@@ -3520,31 +3528,31 @@
                             </div>
                         </div>
                         ${keterangan && keterangan.trim() !== '' ? `
-                            <div class="mt-3" id="detailKeteranganSection">
-                                <label class="fw-bold mb-2 d-block">
-                                    Tanggal Keterangan
-                                </label>
-                                <div class="border rounded p-2 bg-light">
-                                    ${tanggal && tanggal.trim() !== '' ? tanggal : '-'}
-                                </div>
+                                            <div class="mt-3" id="detailKeteranganSection">
+                                                <label class="fw-bold mb-2 d-block">
+                                                    Tanggal Keterangan
+                                                </label>
+                                                <div class="border rounded p-2 bg-light">
+                                                    ${tanggal && tanggal.trim() !== '' ? tanggal : '-'}
+                                                </div>
 
-                                <label class="fw-bold mb-2 mt-3 d-block">
-                                    Keterangan
-                                </label>
-                                <div class="detail-keterangan-box"
-                                    style="
-                                        min-height:80px;
-                                        border-radius:12px;
-                                        padding:16px;
-                                        white-space:pre-wrap;
-                                        word-break:break-word;
-                                        overflow-wrap:break-word;
-                                        font-size:15px;
-                                        line-height:1.7;
-                                        text-align:left;
-                                    ">${keterangan}</div>
-                                        </div>
-                                    ` : ''}
+                                                <label class="fw-bold mb-2 mt-3 d-block">
+                                                    Keterangan
+                                                </label>
+                                                <div class="detail-keterangan-box"
+                                                    style="
+                                                        min-height:80px;
+                                                        border-radius:12px;
+                                                        padding:16px;
+                                                        white-space:pre-wrap;
+                                                        word-break:break-word;
+                                                        overflow-wrap:break-word;
+                                                        font-size:15px;
+                                                        line-height:1.7;
+                                                        text-align:left;
+                                                    ">${keterangan}</div>
+                                                        </div>
+                                                    ` : ''}
                         <div class="mt-4 text-end d-flex gap-2 justify-content-end">
                             <button
                                 class="btn btn-primary btn-edit-wbp"
@@ -4639,8 +4647,13 @@
                         $('#previewSkip').text(res.skip);
                         $('#previewNotFound').text(res.not_found);
                         $('#previewInvalid').text(res.invalid);
+
                         $('#previewResult').fadeIn(200);
-                        $('#btnImportNow').fadeIn(200);
+
+                        $('#btnImportNow')
+                            .removeClass('d-none')
+                            .hide()
+                            .fadeIn(200);
                     },
                     error: function(xhr) {
                         console.log(xhr.responseText);
@@ -4656,25 +4669,28 @@
                 $('#previewResult').hide();
                 $('#btnImportNow').hide();
             });
+
             // ================= IMPORT EXCEL =================
             $('#btnImportNow').on('click', function() {
-                console.log('1. Tombol Import diklik');
-                let btn = $(this);
+                const btn = $(this);
+
                 if (!confirm('Yakin ingin mengimpor data WBP ini?')) {
-                    console.log('2. User membatalkan import');
                     return;
                 }
-                console.log('3. Konfirmasi OK');
-                let form = $('#importWbpForm')[0];
-                console.log('4. Form ditemukan:', form);
-                let formData = new FormData(form);
-                console.log('5. FormData berhasil dibuat');
-                console.log('6. Import URL:', importUrl);
-                btn.prop('disabled', true).html('⏳ Mengimpor...');
+
+                const form = $('#importWbpForm')[0];
+                const formData = new FormData(form);
+
+                const originalContent = btn.html();
+
+                btn
+                    .prop('disabled', true)
+                    .html(`
+            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+            Mengimpor...
+            `);
+
                 $.ajax({
-                    beforeSend: function() {
-                        console.log('7. AJAX akan dikirim...');
-                    },
                     url: importUrl,
                     type: 'POST',
                     data: formData,
@@ -4683,10 +4699,15 @@
                     headers: {
                         'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                     },
+
                     success: function(res) {
-                        console.log('8. SUCCESS', res);
+                        const message =
+                            res.error_count > 0 ?
+                            'Import selesai dengan beberapa kesalahan.' :
+                            'Import berhasil.';
+
                         alert(
-                            res.message +
+                            message +
                             '\n\n' +
                             'Data Baru       : ' + res.inserted +
                             '\nUpdate          : ' + res.updated +
@@ -4694,40 +4715,52 @@
                             '\nTidak Ditemukan : ' + res.not_found +
                             '\nError           : ' + res.error_count
                         );
-                        // ================= DETAIL NOT FOUND =================
-                        let tbody = $('#notFoundRowsBody');
+
+                        // DETAIL NOT FOUND
+                        const tbody = $('#notFoundRowsBody');
                         tbody.empty();
+
                         if (res.not_found_rows && res.not_found_rows.length > 0) {
                             $.each(res.not_found_rows, function(index, item) {
-                                tbody.append(`
-                                <tr>
-                                    <td class="fw-bold text-center">
-                                        ${item.row}
-                                    </td>
-                                    <td>
-                                        ${item.no_induk}
-                                    </td>
-                                    <td>
-                                        ${item.nama}
-                                    </td>
-                                </tr>
-                            `);
+                                const tr = $('<tr>');
+
+                                tr.append(
+                                    $('<td>')
+                                    .addClass('fw-bold text-center')
+                                    .text(item.row)
+                                );
+
+                                tr.append(
+                                    $('<td>').text(item.no_induk)
+                                );
+
+                                tr.append(
+                                    $('<td>').text(item.nama)
+                                );
+
+                                tbody.append(tr);
                             });
-                            $('#importDetailResult').fadeIn(200);
+
+                            $('#importDetailResult').removeClass('d-none').hide().fadeIn(200);
                         } else {
                             $('#importDetailResult').hide();
                         }
+
+                        // IMPORT SELESAI, PREVIEW HARUS DIULANG JIKA INGIN IMPORT LAGI
+                        btn.addClass('d-none');
+
                         // REFRESH DATA TABEL UTAMA
                         loadStatus(currentStatus, currentPage);
                     },
+
                     error: function(xhr) {
-                        console.log('9. ERROR', xhr);
-                        console.log(xhr.responseText);
                         if (xhr.responseJSON?.errors) {
                             let pesan = '';
+
                             $.each(xhr.responseJSON.errors, function(key, value) {
                                 pesan += value.join('\n') + '\n';
                             });
+
                             alert(pesan);
                         } else {
                             alert(
@@ -4736,14 +4769,15 @@
                             );
                         }
                     },
+
                     complete: function() {
-                        console.log('10. COMPLETE');
                         btn
                             .prop('disabled', false)
-                            .html('🚀 Import Sekarang');
+                            .html(originalContent);
                     }
                 });
             });
+
             // ================= HELPER =================
             function resetImportModal() {
                 $('#importWbpForm')[0].reset();

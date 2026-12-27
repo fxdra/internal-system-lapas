@@ -23,8 +23,19 @@ class ImportFileController extends Controller
 
         $file = $request->file('file_excel');
 
-        $spreadsheet = IOFactory::load($file->getPathname());
-        $rows = $spreadsheet->getActiveSheet()->toArray();
+        try {
+            $spreadsheet = IOFactory::load($file->getPathname());
+            $rows = $spreadsheet->getActiveSheet()->toArray();
+        } catch (\Throwable $e) {
+            Log::error('IMPORT WBP: Gagal membaca file Excel', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'status' => false,
+                'message' => 'File Excel tidak dapat dibaca. Pastikan format dan isi file valid.',
+            ], 422);
+        }
 
         if (empty($rows)) {
             return response()->json([
